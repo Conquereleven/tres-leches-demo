@@ -228,3 +228,7 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 ## Linear traceability (Founder-approved CTAI-44)
 
 For material engineering, product and AI work, Linear is the canonical operational record. Reuse the existing project/issue, create one only for a distinct untracked outcome within authorization, update at start and material changes, and before ending record actual state/environment, PR/SHA/test evidence and any blocker. Link evidence instead of duplicating it; no false Done, secrets or unnecessary customer data. If Linear is unavailable, continue authorized work and report/reconcile the sync gap. This grants no new permissions; local security and release rules remain controlling. Corporate rule: https://github.com/Conquereleven/cornertech-ai/pull/114.
+
+## Task model and effort (CTAI-44)
+
+When issuing an executable task to the Founder, recommend one available model and reasoning effort with a one-line reason. Start with Luna Low for small, bounded edits; Terra Medium for visual/UI or computer-use tasks; Sol Medium for ordinary engineering/integrations; Sol High or Extra High for difficult debugging or architecture; Astra (if available) for unusually complex engineering or research. Select the lightest capable setting using actual availability, complexity, risk and observed results. Reuse the current capable agent; no extra handoff, approval, subscription or delay merely to change models. Corporate candidate: https://github.com/Conquereleven/cornertech-ai/pull/115.
