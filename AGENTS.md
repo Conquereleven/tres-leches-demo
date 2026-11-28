@@ -224,3 +224,7 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - New photographs come from the reviewed originals in `~/Downloads/NUEVAS`. The inventory is `docs/handoffs/3L_RT013_FOTOGRAFIAS.csv`. Use only verified product identities and keep mixed images with uncertain composition at category level or pending. Preserve the approved Normal/Chocolate/Pistacchio Panettone source identities and provisional declarations.
 - The Founder rejected the mixed RT02.1 visual treatment. The administrative Tatbiq ZIP is the design authority for the workspace shell, navigation, information hierarchy and cards. Keep 3L command handlers, role checks and data sources.
 - Local-only GO. The previous draft publication authorization does not apply to new candidates. The master handoff records the exact SHAs, evidence and remaining gates.
+
+## Linear traceability (Founder-approved CTAI-44)
+
+For material engineering, product and AI work, Linear is the canonical operational record. Reuse the existing project/issue, create one only for a distinct untracked outcome within authorization, update at start and material changes, and before ending record actual state/environment, PR/SHA/test evidence and any blocker. Link evidence instead of duplicating it; no false Done, secrets or unnecessary customer data. If Linear is unavailable, continue authorized work and report/reconcile the sync gap. This grants no new permissions; local security and release rules remain controlling. Corporate rule: https://github.com/Conquereleven/cornertech-ai/pull/114.
