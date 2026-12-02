@@ -13,7 +13,7 @@ export type CatalogueGroup = typeof catalogueGroups[number]["id"];
 const olderCakeIds = new Set(["cheesecake", "carrot-cake", "tres-leches-premium--tiramisu"]);
 export function catalogueGroupFor(category: string, productId?: string): CatalogueGroup {
   if (category === "cakes-older-options" || (productId && olderCakeIds.has(productId))) return "cakes-older-options";
-  if (category === "rosca-de-reyes") return "rosca-de-reyes";
+  if (category === "rosca-de-reyes" || productId === "rosca-de-reyes") return "rosca-de-reyes";
   if (category === "cakes" || category === "jars") return "cakes";
   if (category === "bakery" || category === "pan" || category === "conchas") return "bakery";
   if (category === "panettone") return "panettone";

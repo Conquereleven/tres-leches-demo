@@ -1172,6 +1172,14 @@ export async function startServer(
       )
         throw new DomainError(404, "Ruta no encontrada");
       const linkedProduct = path === "/menu" && url.searchParams.get("product");
+      if (path === "/menu/rosca-de-reyes" || linkedProduct === "rosca-de-reyes") {
+        url.searchParams.delete("product");
+        url.searchParams.delete("q");
+        url.searchParams.delete("subcategory");
+        url.searchParams.set("category", "rosca-de-reyes");
+        res.writeHead(301, { Location: `/bakery${url.search}` });
+        return res.end();
+      }
       if (linkedProduct && isProductPagePath(`/menu/${linkedProduct}`)) {
         url.searchParams.delete("product");
         res.writeHead(301, { Location: `/menu/${linkedProduct}${url.search}` });

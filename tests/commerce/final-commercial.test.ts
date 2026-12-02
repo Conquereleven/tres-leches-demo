@@ -30,9 +30,16 @@ test("Sprint 01 flows use the published fixture, server pricing and immutable or
     const quote = (lines: unknown[]) => quoteWebCheckout(service, { lines, fulfillmentMethod: "pickup" });
     const checkoutLine = (productId: string, quantity: number, toppingIds: RoscaModifiers["toppings"], filling?: RoscaModifiers["filling"]) =>
       ({ productId, quantity, rosca: { toppings: toppingIds, ...(filling && { filling }) } });
-    const classic = roscaSku("classic", "mono-portion");
-    assert.equal(quote([{productId:classic, quantity:1}]).totalFils, 3500);
-    assert.throws(() => quote([checkoutLine(classic, 1, ["pistachio"])]), {status:422});
+    const legacyRosca = baseline.products.find(product => product.id === "rosca-de-reyes");
+    assert.equal(legacyRosca?.categoryId, "seasonal");
+    assert.equal(catalogueGroupFor("seasonal", "rosca-de-reyes"), "rosca-de-reyes");
+    assert.equal(catalogueGroupFor("seasonal", "another-product"), "special");
+    for (const [size, price] of roscaSizes.map((size, index) => [size, [3500, 10000, 16000, 22000][index]] as const)) {
+      const sku = roscaSku("classic", size);
+      assert.equal(quote([{productId:sku, quantity:1}]).totalFils, price);
+      assert.throws(() => quote([checkoutLine(sku, 1, [])]), {status:422});
+      assert.throws(() => quote([checkoutLine(sku, 1, ["pistachio"])]), {status:422});
+    }
     assert.throws(() => quote([checkoutLine(roscaSku("filled", "500-g"), 1, [], "nata")]), {status:422});
     seedFinalCommercial(store);
     const catalog = storefrontCatalog(store.read());
