@@ -14,7 +14,10 @@ const sample = catalog.items.find(
   (p) => p.name.includes("Crema diplomática") && p.name.includes("Mini"),
 )!;
 test("every supported active and historical catalog SKU has a complete English display mapping", () => {
-  assert.equal(Object.keys(names).length, catalog.items.length);
+  assert.deepEqual(Object.keys(names).sort(), [...catalog.items.map(item => item.id), "B111"].sort());
+  assert.deepEqual(operationalProductName("B111", "Bolillos"), {
+    name: "Mexican Bolillo", original: "Bolillos", reviewRequired: false,
+  });
   for (const p of catalog.items) {
     const result = operationalProductName(p.id, p.name);
     assert.equal(result.reviewRequired, false, p.id);
