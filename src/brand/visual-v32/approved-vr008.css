@@ -1602,8 +1602,8 @@
 .vr009 .menu-category::after {
   content: "";
   background:
-    radial-gradient(ellipse at 17% 40%, #26150e9e, #311c125c 35%, transparent 72%),
-    linear-gradient(111deg, #341d1266, transparent 75%);
+    radial-gradient(ellipse 62% 72% at 24% 40%, #22110bcf 0%, #28160dbf 37%, #2c190e78 65%, transparent 100%),
+    linear-gradient(113deg, #341d1266, transparent 75%);
 }
 .vr009 .category-copy {text-shadow:0 1px 9px #24130dc4}
 .vr009 .category-copy a {text-shadow:none}
