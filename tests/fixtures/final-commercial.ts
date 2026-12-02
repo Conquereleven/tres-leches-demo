@@ -121,6 +121,8 @@ export function seedFinalCommercial(store: Store, galleryPlan?: URL) {
     save({ ...product, categoryId: "cakes-older-options", familyId: "cakes-older-options" }, variants);
   }
   const previousRosca = liveProduct("rosca-de-reyes");
+  addCategory("rosca-de-reyes", rosca);
+  family("rosca-commercial", "rosca-de-reyes", rosca.en);
   const newVariant = (skuId: string, names: Name, sizes: Name, priceFils: number, flavor: string | null): Variant => ({
     skuId, flavor, size: sizes.en, packQuantity: null, commercialState: "published", translations: content(names, sizes),
     media: [], operationsName: names.en, catalogName: names.en, priceFils, active: true, availability: "available",
@@ -134,11 +136,11 @@ export function seedFinalCommercial(store: Store, galleryPlan?: URL) {
     const sizes = Object.fromEntries(locales.map(locale => [locale, roscaNames[locale][size]])) as Name;
     return [newVariant(roscaSku(kind, size), names, sizes, price, roscaNames.en[kind])];
   }));
-  save(previousRosca.product, roscaVariants);
-  family("hot-chocolate", previousRosca.product.categoryId, hotChocolate.en);
+  save({ ...previousRosca.product, categoryId: "rosca-de-reyes", familyId: "rosca-commercial" }, roscaVariants);
+  family("hot-chocolate", "rosca-de-reyes", hotChocolate.en);
   save({
     id: "hot-chocolate", slug: "hot-chocolate", familyId: "hot-chocolate",
-    categoryId: previousRosca.product.categoryId, name: hotChocolate.en,
+    categoryId: "rosca-de-reyes", name: hotChocolate.en,
     description: null, commercialState: "published", media: [], translations: content(hotChocolate),
   }, [
     newVariant("hot-chocolate-500-ml", named("Hot Chocolate · 500 ml", "Chocolate caliente · 500 ml", "شوكولاتة ساخنة · ٥٠٠ مل"),

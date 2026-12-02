@@ -149,7 +149,7 @@ test("V3.2 real cake SKU flows through new cart and synthetic checkout without c
 
 
 for (const viewport of [{width:1440,height:900},{width:390,height:844}]) {
-  test("V3.2 HOME -> Menu -> Mexican Bakery journey "+viewport.width,async ({page},info)=>{
+  test("V3.2 HOME -> Menu -> Bakery journey "+viewport.width,async ({page},info)=>{
     await page.setViewportSize(viewport);
     await page.goto("/visual-v32?lang=en");
     await expect(page.getByRole("heading",{name:/More than a cake/i})).toBeVisible();
@@ -178,7 +178,7 @@ for (const viewport of [{width:1440,height:900},{width:390,height:844}]) {
       await page.screenshot({path:"docs/brand/brand02/conchas/v32-menu-"+viewport.width+".png",fullPage:true,animations:"disabled"});
     await page.locator(".menu-category.category-bakery a").click();
     await expect(page.locator(".catalog-main")).toBeVisible();
-    await expect(page.locator("#catalog-categories").getByRole("button",{name:"Mexican Bakery",includeHidden:true})).toHaveAttribute("aria-pressed","true");
+    await expect(page.locator("#catalog-categories").getByRole("button",{name:"Bakery",exact:true,includeHidden:true})).toHaveAttribute("aria-pressed","true");
     if(info.project.name==="chromium")
       await page.screenshot({path:"docs/brand/brand02/conchas/v32-catalog-"+viewport.width+".png",fullPage:viewport.width===1440,animations:"disabled"});
   });

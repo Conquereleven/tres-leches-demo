@@ -1,3 +1,4 @@
+import { fillings, roscaNames, roscaToppingFils, toppings } from "../../shared/rosca";
 import { productListingSizes } from "./product-hub-presentation";
 import { prepareHubUpload, validateHubUpload } from "./product-hub-upload";
 import {
@@ -1001,6 +1002,14 @@ function Editor({
             </li>
           ))}
         </ul>
+      )}
+      {d.id === "rosca-de-reyes" && d.categoryId === "rosca-de-reyes" && (
+        <section className="ops-panel" lang="en" aria-label="Rosca configuration">
+          <h3>Rosca configuration</h3>
+          <p>Filled options · {fillings.map(filling => roscaNames.en[filling]).join(" · ")}</p>
+          <p>Toppings for every line · {toppings.map(topping => roscaNames.en[topping]).join(" · ")}</p>
+          <p>Surcharge per Rosca · {roscaToppingFils.map((fils, count) => `${count} · ${aed(fils)}`).join(" / ")}</p>
+        </section>
       )}
       <fieldset className="ph-fieldset" disabled={locked || busy}>
         <div className="ph-editor-grid">

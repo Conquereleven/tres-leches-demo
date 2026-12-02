@@ -1,3 +1,4 @@
+import { seasonalOfferPublished } from "../catalog/seasonal-offers";
 import { calculateRoscaPrice, validRoscaModifiers } from "../../shared/rosca";
 import { calculatePackPrice } from "../../shared/pack-pricing";
 import {
@@ -43,6 +44,7 @@ export function validatePackLines(
   const rules = enabled ? publishedPackRules(s) : [];
   for (const line of lines) {
     requireThat(validRoscaModifiers(line.productId, line.rosca), "Invalid Rosca configuration", 422);
+    requireThat(seasonalOfferPublished(s, line.productId, !!line.rosca), "Product unavailable", 422);
     const tricolor = tricolorSpec(line.productId);
     if (tricolor) {
       requireThat(

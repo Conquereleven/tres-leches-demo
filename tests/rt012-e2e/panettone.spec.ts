@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import manifest from "../../data-imports/rt012-panettone/manifest.json" with { type: "json" };
 
 const languages = {
-  en: { mexican: "Mexican Bakery", panettone: "Panettone", special: "Special Flavors" },
+  en: { bakery: "Bakery", panettone: "Panettone", special: "Special Flavors" },
   es: { panettone: "Panettone" },
   ar: { panettone: "بانيتوني" },
 };
@@ -21,7 +21,7 @@ test("three flavors, six sizes and prices, correct photo identity, persistent ca
   const labels = await tab.locator("..").getByRole("button").allTextContents();
   const position = labels.indexOf(languages.en.panettone);
   expect(labels.slice(position - 1, position + 2)).toEqual(
-    [languages.en.mexican, languages.en.panettone, languages.en.special],
+    [languages.en.bakery, languages.en.panettone, languages.en.special],
   );
   await tab.click();
   await expect(page).toHaveURL(/category=panettone/);

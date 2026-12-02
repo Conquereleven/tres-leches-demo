@@ -297,11 +297,11 @@ function Landing(){
     <section className="menu-cards" aria-label={navigationLabels[language].categories}>
       <article className="menu-category category-cake">
         <div className="category-copy"><p>{t.cakesTag}</p><h2>{t.cakes}</h2><span className="gold-rule" aria-hidden="true"/>
-          <i>{t.cakesDesc.map(line=><span key={line}>{line}</span>)}</i><a href={origin+"/bakery?category=cakes"}>{t.exploreCakes.replace(/ [→←]$/,"")} <Icon name="arrow"/></a></div>
+          <i>{t.cakesDesc.map(line=><span key={line}>{line}</span>)}</i><a href={`${origin}/bakery?category=cakes&lang=${language}`}>{t.exploreCakes.replace(/ [→←]$/,"")} <Icon name="arrow"/></a></div>
       </article>
       <article className="menu-category category-bakery">
         <div className="category-copy"><p>{t.bakeryTag}</p><h2>{t.bakery}</h2><span className="gold-rule" aria-hidden="true"/>
-          <i>{t.bakeryDesc.map(line=><span key={line}>{line}</span>)}</i><a href={origin+"/bakery?category=bakery"}>{t.exploreBakery.replace(/ [→←]$/,"")} <Icon name="arrow"/></a></div>
+          <i>{t.bakeryDesc.map(line=><span key={line}>{line}</span>)}</i><a href={`${origin}/bakery?category=bakery&lang=${language}`}>{t.exploreBakery.replace(/ [→←]$/,"")} <Icon name="arrow"/></a></div>
       </article>
     </section>
     <nav className="v32-menu-collections" aria-label={navigationLabels[language].categories}>
@@ -387,7 +387,8 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
       ]
     : matching;
   const groupName=groups.find(group=>group.id===filter)?.[language];
-  const roscaOptions=new Set(catalog.flatMap(it=>it.options.filter(option=>roscaVariant(option.id)).map(option=>option.id)));
+  const roscaOptions=new Set(catalog.filter(it=>it.family.category==="rosca-de-reyes")
+    .flatMap(it=>it.options.filter(option=>roscaVariant(option.id)).map(option=>option.id)));
   const showRosca=filter==="rosca-de-reyes"&&!q&&!subcategory;
   const visibleItems=showRosca?items.filter(item=>!item.family.options.some(option=>roscaVariant(option.id))):items;
   const active=visibleItems.find(({product,price})=>product.id===selected&&price!==null)?.product;
@@ -409,7 +410,7 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
       <div className={"product-grid structural-grid"+(compact?" vr007-grid":"")} data-grid-columns={compact?undefined:"4"}>
         {visibleItems.map(({product,family,price})=><ApprovedProductCard key={product.id} product={product}
           familyId={family.id} variant={product.variant} price={price}
-          detailsHref={family.options.some(option=>roscaVariant(option.id))
+          detailsHref={family.category==="rosca-de-reyes"&&family.options.some(option=>roscaVariant(option.id))
             ? `${origin}/bakery?category=rosca-de-reyes&lang=${language}`
             : family.category==="panettone"&&price===null
               ? origin+"/menu/"+product.slug+(language==="en"?"":`?lang=${language}`) : undefined}
@@ -489,7 +490,7 @@ function ProductRoute({slug}:{slug:string}){
   const family=menuProductFamily(menu,product);
   const options=purchasableOptions(family,menu.status,config,now);
   if(family.category==="pan"&&!options.length)return <MissingPage/>;
-  if(config&&family.options.some(option=>roscaVariant(option.id)))return <Bakery
+  if(config&&family.category==="rosca-de-reyes"&&family.options.some(option=>roscaVariant(option.id)))return <Bakery
     search="?category=rosca-de-reyes" compact={false}/>;
   return <ProductDetail key={product.id} product={product} family={family}
     price={options.length?Math.min(...options.map(option=>option.priceFils)):null}/>;

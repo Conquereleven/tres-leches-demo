@@ -3,13 +3,13 @@
   "rules": [
     {
       "id": "rosca-hot-chocolate",
-      "whenFamilies": ["rosca-de-reyes"],
+      "whenProducts": ["rosca-de-reyes"],
       "targetFamilies": ["hot-chocolate"],
       "priority": 120
     },
     {
       "id": "tres-leches-extra-milk",
-      "whenFamilies": ["tres-leches", "tres-leches-mango", "tres-leches-premium", "special-flavours-cake"],
+      "whenCategories": ["cakes"],
       "whenProducts": ["tres-leches-premium--tiramisu"],
       "targetFamilies": ["milk"],
       "priority": 100

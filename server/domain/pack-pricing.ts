@@ -37,8 +37,16 @@ export function packPricingPolicy(
   return { version: "pan-premium-v1", charges };
 }
 export function liveLinePrice(line: CommerceLine, products: CatalogItem[]) {
-  const base = products.find((p) => p.id === line.productId)?.priceFils ?? 0;
-  if (line.rosca) return calculateRoscaPrice(line.productId, line.rosca, base).unitPriceFils;
+  const product = products.find((p) => p.id === line.productId);
+  const base = product?.priceFils ?? 0;
+  if (line.rosca) {
+    requireThat(product?.active && product.availability !== "unavailable", "Product unavailable", 422);
+    try {
+      return calculateRoscaPrice(line.productId, line.rosca, base).unitPriceFils;
+    } catch {
+      requireThat(false, "Invalid Rosca configuration or price", 422);
+    }
+  }
   const policy = packPricingPolicy(products);
   if (
     !policy ||

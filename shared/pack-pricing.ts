@@ -1,4 +1,4 @@
-import { calculateRoscaPrice, validRoscaModifiers, type RoscaPriceSnapshot } from "./rosca";
+import { roscaToppingFils, validRoscaModifiers, type RoscaPriceSnapshot } from "./rosca";
 import {
   packSpec,
   normalizeComposition,
@@ -64,16 +64,12 @@ export function acceptedLinePrice(
 ): number | null {
   if (!validRoscaModifiers(line.productId, line.rosca)) return null;
   if (line.rosca || line.roscaSnapshot) {
-    try {
-      if (!line.rosca || line.roscaSnapshot?.policy !== "rosca-toppings-v1") return null;
-      const expected = calculateRoscaPrice(line.productId, line.rosca, baseFils);
-      const accepted = line.roscaSnapshot;
-      return accepted.version === expected.version && accepted.baseFils === expected.baseFils &&
-        accepted.surchargeFils === expected.surchargeFils && accepted.unitPriceFils === expected.unitPriceFils &&
-        accepted.preparation === expected.preparation ? accepted.unitPriceFils : null;
-    } catch {
-      return null;
-    }
+    const s = line.roscaSnapshot;
+    if (!line.rosca || !s || s.policy !== "rosca-toppings-v1" || s.version !== 1) return null;
+    return money(baseFils) && baseFils > 0 && s.baseFils === baseFils &&
+      s.surchargeFils === roscaToppingFils[line.rosca.toppings.length] &&
+      money(s.unitPriceFils) && s.unitPriceFils === s.baseFils + s.surchargeFils &&
+      typeof s.preparation === "string" ? s.unitPriceFils : null;
   }
   if (line.priceSnapshot === undefined)
     return money(baseFils) ? baseFils : null;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { Store } from "../../server/db/store";
-import { hubView } from "../../server/catalog/product-hub";
+import { hubCommand, hubView } from "../../server/catalog/product-hub";
 import { storefrontCatalog } from "../../server/catalog/storefront-api";
 import { CommerceService } from "../../server/domain/service";
 import { DisabledWhatsAppProvider } from "../../server/adapters/blocked";
@@ -27,11 +27,15 @@ test("Sprint 01 flows use the published fixture, server pricing and immutable or
   service.deliveryAddressMode = "legacy";
   try {
     const baseline = storefrontCatalog(store.read());
-    seedFinalCommercial(store);
-    const catalog = storefrontCatalog(store.read());
     const quote = (lines: unknown[]) => quoteWebCheckout(service, { lines, fulfillmentMethod: "pickup" });
     const checkoutLine = (productId: string, quantity: number, toppingIds: RoscaModifiers["toppings"], filling?: RoscaModifiers["filling"]) =>
       ({ productId, quantity, rosca: { toppings: toppingIds, ...(filling && { filling }) } });
+    const classic = roscaSku("classic", "mono-portion");
+    assert.equal(quote([{productId:classic, quantity:1}]).totalFils, 3500);
+    assert.throws(() => quote([checkoutLine(classic, 1, ["pistachio"])]), {status:422});
+    assert.throws(() => quote([checkoutLine(roscaSku("filled", "500-g"), 1, [], "nata")]), {status:422});
+    seedFinalCommercial(store);
+    const catalog = storefrontCatalog(store.read());
 
     await t.test("existing identities, special flavors, legacy groups and private draft boundary", () => {
       const ids = catalog.products.map(p => p.id);
@@ -132,6 +136,11 @@ test("Sprint 01 flows use the published fixture, server pricing and immutable or
       assert.equal(frozen.items[0]?.unitPriceFils, 17500);
       assert.equal(order.lines[0]?.roscaSnapshot?.preparation, "Dulce de leche & walnuts · Pistachio & pistachios");
       assert.deepEqual(status.summary?.items[0]?.rosca, roscaLine.rosca);
+      const frozenNames = structuredClone(order);
+      frozenNames.lines[0]!.roscaSnapshot!.preparation = "Previously accepted preparation wording";
+      assert.equal(frozenCheckout(frozenNames, accepted).subtotalFils, total);
+      frozenNames.lines[0]!.roscaSnapshot!.unitPriceFils = 1;
+      assert.throws(() => frozenCheckout(frozenNames, accepted), {status:409});
       const bolillo = order.catalogSnapshot!.find(p => p.id === "B111")!;
       assert.equal(bolillo.name, "Bolillos");
       assert.deepEqual(operationalProductName(bolillo.id, bolillo.name), {
@@ -158,6 +167,32 @@ test("Sprint 01 flows use the published fixture, server pricing and immutable or
       assert.equal(new Set(results.map(r => r.product.id)).size, results.length);
       assert.ok(results.every(r => r.options.every(o => !lines.some(l => l.productId === o.id))));
       assert.ok(!recommendations(catalog, config, [{productId:"B111",quantity:6}], undefined, now).some(r => r.product.id === "milk"));
+    });
+    await t.test("a published revision cannot expose an active private seasonal variant", () => {
+      const actor = {id:"test", role:"admin" as const};
+      const flags = {enabled:true, publishEnabled:true, publishBlocked:null};
+      const before = hubView(store.read(), actor, flags);
+      assert.ok(before.available);
+      const current = before.products.find(p => p.id === "hot-chocolate");
+      assert.ok(current && current.familyId && current.categoryId);
+      const {id, slug, familyId, categoryId, name, description, commercialState, translations, media} = current;
+      hubCommand(store, actor, randomUUID(), {
+        type:"saveProduct", expectedVersion:before.version,
+        product:{id, slug, familyId, categoryId, name, description, commercialState, translations, media},
+        variants: current.variants.map(({skuId, flavor, size, packQuantity, commercialState, translations, media,
+          catalogName, operationsName, priceFils, active, availability}) => ({
+          skuId, flavor, size, packQuantity, translations, media, catalogName, operationsName, priceFils, active, availability,
+          commercialState: skuId === "hot-chocolate-500-ml" ? "draft" : commercialState,
+        })),
+      }, flags);
+      hubCommand(store, actor, randomUUID(), {
+        type:"publish", expectedVersion:before.version+1, expectedPublishedRevision:before.published.id,
+      }, flags);
+      assert.ok(store.read().catalog!.find(p => p.id === "hot-chocolate-500-ml")?.active);
+      const publicOptions = storefrontCatalog(store.read()).products.find(p => p.id === "hot-chocolate")?.options;
+      assert.deepEqual(publicOptions?.map(p => p.id), ["hot-chocolate-1-litre"]);
+      assert.throws(() => quote([{productId:"hot-chocolate-500-ml", quantity:1}]), {status:422});
+      assert.equal(quote([{productId:"hot-chocolate-1-litre", quantity:1}]).totalFils, 5000);
     });
   } finally {
     store.close();

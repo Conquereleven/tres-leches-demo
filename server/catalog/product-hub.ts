@@ -804,6 +804,7 @@ function applySaveProduct(
     const item = draft.catalog.find((c) => c.id === v.skuId);
     if (item)
       Object.assign(item, {
+        ...(existing?.categoryId !== product.categoryId ? { category: categoryName } : {}),
         name: catalogName,
         priceFils,
         active,
