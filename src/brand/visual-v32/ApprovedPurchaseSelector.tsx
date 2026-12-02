@@ -5,7 +5,7 @@ import { useCheckoutConfig, useCheckoutNow, useCart, cart, displayLinePrice, min
 import { useLanguage, type Locale } from "../localization";
 import { useLiveCatalog, type LiveState } from "../live-catalog";
 import { purchasableOptions } from "./catalog-availability";
-import { MediaPicture, MediaRotation, productGalleryMedia, selectedProductMedia, publishedMediaAuthority } from "../media";
+import { MediaPicture, MediaRotation, productGalleryMedia, selectedProductMedia, selectedOptionMedia, publishedMediaAuthority } from "../media";
 import { formatAed } from "../content";
 import { localizedMoney, localizedSource } from "../locales/engine";
 import { cakeSizeForSku, cakeSizeName, cakeServingCopy, validCakeMessage } from "../../../shared/cake-personalization";
@@ -59,6 +59,19 @@ export function ApprovedProductCard({product,familyId,variant,price,active,onSel
  const family=menu.families.find(f=>f.id===familyId);
  const media=selectedProductMedia(product.id,familyId,variant);
  const additional=gallery&&media?productGalleryMedia(product.id,familyId,variant):[];
+ const photo=useRef<HTMLSpanElement>(null);
+ const [animatePhoto,setAnimatePhoto]=useState(false);
+ useEffect(()=>{
+   const element=photo.current;
+   if(!element||!window.matchMedia("(prefers-reduced-motion:no-preference)").matches)return;
+   const observer=new IntersectionObserver(([entry])=>{
+     if(!entry?.isIntersecting)return;
+     setAnimatePhoto(true);
+     observer.disconnect();
+   },{threshold:.45});
+   observer.observe(element);
+   return ()=>observer.disconnect();
+ },[]);
  const [photoHeld,setPhotoHeld]=useState(false);
  const [photoIndex,setPhotoIndex]=useState(0);
  const [failedFallback,setFailedFallback]=useState<string|null>(null);
@@ -77,7 +90,7 @@ export function ApprovedProductCard({product,familyId,variant,price,active,onSel
  const feature=category==="pan"?" tile-pan":category==="conchas"?" tile-conchas":category==="panettone"?" tile-panettone":category==="cakes"?" tile-cake":/oreja/i.test(product.slug)?" tile-orejas":"";
  const showWholePhoto=category==="panettone"||product.id==="111";
  const body=<>
-   <span className="ref32-photo tile-photo" data-fit={showWholePhoto?"whole":undefined}>
+   {(product.id!=="hot-chocolate"||media)&&<span ref={photo} className="ref32-photo tile-photo" data-photo-motion={animatePhoto?"":undefined} data-fit={showWholePhoto?"whole":undefined}>
      {media&&additional.length?<MediaRotation key={media.sourceId} frames={[media,...additional]} alt=""
        className="product-media" sizes={sizes} focusable={false} paused={active||photoHeld}
        selectedFrame={manualGallery?currentPhoto:undefined}/>:
@@ -88,7 +101,7 @@ export function ApprovedProductCard({product,familyId,variant,price,active,onSel
          <strong>✧ 3L</strong><small>{language==="es"?"Fotografía pendiente":language==="ar"?"الصورة قيد الإعداد":"Photo pending"}</small>
        </span>}
      {active&&<span className="picked" aria-hidden="true"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m4 12 5 5L20 6"/></svg></span>}
-   </span>
+   </span>}
    <span className="tile-copy ref32-product-copy">
      <strong>{title}</strong>
      {description&&<em>{description}</em>}
@@ -162,7 +175,8 @@ export function ApprovedPurchasePopup({product,anchor,onClose,onAdded,showGaller
   return toPackChoice(a).pieces-toPackChoice(b).pieces||
    (toPackChoice(a).presentation==="mini"?-1:toPackChoice(b).presentation==="mini"?1:0);
  });
- const firstAvailable=sorted.find(option=>allowed.some(item=>item.id===option.id));
+ const requestedSku=typeof window!=="undefined"?new URLSearchParams(location.search).get("sku"):null;
+ const firstAvailable=allowed.find(option=>option.id===requestedSku)??sorted.find(option=>allowed.some(item=>item.id===option.id));
  const initial=firstAvailable?.id??"";
  const [sku,setSku]=useState(initial);
  const [qty,setQty]=useState(initial?minQty(initial):1);
@@ -170,7 +184,9 @@ export function ApprovedPurchasePopup({product,anchor,onClose,onAdded,showGaller
  const [color,setColor]=useState<TricolorColor|null>(null);
  const [composition,setComposition]=useState<Composition>([]);
  const chosen=allowed.find(o=>o.id===sku)??firstAvailable;
- const variantPhoto=panettone?selectedProductMedia(current.id,family.id,current.variant,chosen?.size):undefined;
+ const exactPhoto=chosen?selectedOptionMedia(current.id,family.id,current.variant,chosen.id,chosen.size):undefined;
+ const panettoneCover=panettone?selectedProductMedia(current.id,family.id,current.variant):undefined;
+ const variantPhoto=exactPhoto??panettoneCover;
  const productId=chosen?.id??"";
  const selected=chosen?toPackChoice(chosen):null;
  const activeCake=cakeSizing?cakeSizeForSku(productId):null;
@@ -310,7 +326,7 @@ export function ApprovedPurchasePopup({product,anchor,onClose,onAdded,showGaller
      </div>
      {variantPhoto&&<figure className="ref32-panettone-figure">
        <MediaPicture key={variantPhoto.sourceId} asset={variantPhoto} alt="" className="ref32-panettone-preview" sizes="90px"/>
-       {selected?.presentation==="mini"&&<figcaption>{t.fullSizePhoto}</figcaption>}
+       {panettone&&!exactPhoto&&selected?.presentation==="mini"&&<figcaption>{t.fullSizePhoto}</figcaption>}
      </figure>}
      <button className="ref32-close close-config" type="button" ref={closeControl} aria-label={t.close} onClick={onClose}>×</button>
     </div>

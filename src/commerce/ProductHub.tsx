@@ -1,3 +1,4 @@
+import { fillings, roscaNames, roscaToppingFils, toppings } from "../../shared/rosca";
 import { productListingSizes } from "./product-hub-presentation";
 import { prepareHubUpload, validateHubUpload } from "./product-hub-upload";
 import {
@@ -814,7 +815,7 @@ function Editor({
     if (!d.familyId) list.push(t("Choose a family"));
     if (d.commercialState === "published" && !d.slug)
       list.push(t("A published product needs a slug"));
-    if (!d.variants.length) list.push(t("Add at least one variant"));
+    if (!d.variants.length && d.commercialState !== "draft") list.push(t("Add at least one variant"));
     const seen = new Set<string>();
     d.variants.forEach((v, i) => {
       const label = v.skuId || `#${i + 1}`;
@@ -1001,6 +1002,14 @@ function Editor({
             </li>
           ))}
         </ul>
+      )}
+      {d.id === "rosca-de-reyes" && d.categoryId === "rosca-de-reyes" && (
+        <section className="ops-panel" lang="en" aria-label="Rosca configuration">
+          <h3>Rosca configuration</h3>
+          <p>Filled options · {fillings.map(filling => roscaNames.en[filling]).join(" · ")}</p>
+          <p>Toppings for every line · {toppings.map(topping => roscaNames.en[topping]).join(" · ")}</p>
+          <p>Surcharge per Rosca · {roscaToppingFils.map((fils, count) => `${count} · ${aed(fils)}`).join(" / ")}</p>
+        </section>
       )}
       <fieldset className="ph-fieldset" disabled={locked || busy}>
         <div className="ph-editor-grid">

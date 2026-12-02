@@ -1,0 +1,65 @@
+.vr009 .rosca-experience {
+  width: min(100%, 1170px);
+  margin: 0 auto 3rem;
+  color: #35231f;
+  text-align: start;
+}
+.rosca-product {
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  gap: clamp(16px, 3vw, 42px);
+  align-items: start;
+}
+.rosca-product-photo { margin: 0; overflow: hidden; border-radius: 24px; background: #eddbcb; }
+.rosca-product-photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.rosca-builder, .rosca-chocolate {
+  padding: clamp(16px, 3vw, 36px);
+  background: #fff7ef;
+  border: 1px solid #e6cec1;
+  border-radius: 24px;
+}
+.rosca-step { min-inline-size: 0; margin: 0 0 1rem; padding: 0; border: 0; }
+.rosca-step legend { padding: 0; margin-block-end: 8px; font-weight: 700; }
+.rosca-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.rosca-choice { position: relative; display: grid; flex: 1 1 115px; cursor: pointer; }
+.rosca-choice input { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; }
+.rosca-choice-body {
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  min-block-size: 48px; padding: 9px 12px;
+  border-radius: 12px; border: 1px solid #a2806d; background: #fffdf8;
+  font-size: .89rem; overflow-wrap: anywhere;
+}
+.rosca-choice-body small { color: #584039; }
+.rosca-choice input:checked + .rosca-choice-body {
+  background: #f5dce1; border-color: #712b49; box-shadow: inset 0 0 0 1px #712b49;
+}
+.rosca-choice input:focus-visible + .rosca-choice-body { outline: 3px solid #712b49; outline-offset: 3px; }
+.rosca-review { border-block-start: 1px solid #cba99b; padding-block-start: 1rem; }
+.rosca-review h2, .rosca-chocolate h2 { margin: 0 0 8px; }
+.rosca-review-details p { margin-block: 4px; }
+.rosca-buy-row { display: flex; align-items: end; flex-wrap: wrap; gap: 12px 18px; margin-block-start: 14px; }
+.rosca-buy-row label { display: grid; gap: 5px; }
+.rosca-buy-row label input {
+  max-inline-size: 90px;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  border: 1px solid #a2806d;
+  border-radius: 10px;
+  background: #fffdf8;
+  color: inherit;
+  font: inherit;
+}
+.rosca-buy-row output { font-weight: 700; margin-block-end: 10px; }
+.rosca-experience .rosca-buy-row button { margin: 0; min-block-size: 48px; }
+.rosca-experience [role="status"] { margin: 0; }
+.rosca-chocolate {
+  display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1fr);
+  gap: clamp(16px, 4vw, 48px); margin-block-start: 24px; background: #f7e7dc;
+}
+.rosca-chocolate-intro p { margin-block: 0 5px; }
+.rosca-chocolate-intro img { display: block; width: min(100%, 320px); border-radius: 16px; }
+@media (max-width: 760px) {
+  .rosca-product, .rosca-chocolate { grid-template-columns: minmax(0, 1fr); }
+  .rosca-product-photo img { aspect-ratio: 4 / 3; }
+  .rosca-buy-row button { inline-size: 100%; }
+}

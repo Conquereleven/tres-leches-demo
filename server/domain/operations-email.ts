@@ -90,10 +90,8 @@ export function recordPaidOperationsEmail(
         ? (acceptedLinePrice(line, p.priceFils) ?? undefined)
         : undefined,
       isPack,
-      preparation:
-        tricolorSpec(line.productId)?.kind === "single"
-          ? tricolorPreparation(line)
-          : undefined,
+      preparation: line.roscaSnapshot?.preparation ||
+        (tricolorSpec(line.productId)?.kind === "single" ? tricolorPreparation(line) : undefined),
       // Never infer historical preparation from current catalog or approvals.
       pack:
         isPack &&

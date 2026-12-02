@@ -1,23 +1,60 @@
 {
-  "version": 1,
+  "version": 2,
   "rules": [
     {
-      "id": "bakery-milk",
-      "whenCategories": ["cakes", "jars", "bakery", "pan", "conchas"],
+      "id": "rosca-hot-chocolate",
+      "whenProducts": ["rosca-de-reyes"],
+      "targetFamilies": ["hot-chocolate"],
+      "priority": 120
+    },
+    {
+      "id": "tres-leches-extra-milk",
+      "whenCategories": ["cakes"],
+      "whenProducts": ["tres-leches-premium--tiramisu"],
       "targetFamilies": ["milk"],
       "priority": 100
     },
     {
       "id": "celebration-candles",
-      "whenCategories": ["cakes"],
+      "whenCategories": ["cakes", "cakes-older-options"],
       "targetFamilies": ["candles"],
       "priority": 90
     },
     {
       "id": "celebration-topper",
-      "whenCategories": ["cakes"],
+      "whenCategories": ["cakes", "cakes-older-options"],
       "targetFamilies": ["cake-topper"],
       "priority": 80
+    },
+    {
+      "id": "conchas-pastries",
+      "whenCategories": ["conchas"],
+      "targetFamilies": ["orejas", "cubilete", "mantecadas"],
+      "priority": 75
+    },
+    {
+      "id": "croissant-assortment",
+      "whenFamilies": ["croissant"],
+      "targetFamilies": ["bisquets", "orejas"],
+      "priority": 75
+    },
+    {
+      "id": "pan-de-muerto-pastries",
+      "whenCategories": ["pan"],
+      "targetFamilies": ["conchas-traditional", "orejas", "mantecadas"],
+      "priority": 75
+    },
+    {
+      "id": "panettone-other-flavours",
+      "whenFamilies": ["panettone"],
+      "targetFamilies": ["panettone"],
+      "priority": 75
+    },
+    {
+      "id": "bolillo-assortment",
+      "whenProducts": ["111"],
+      "targetFamilies": ["croissant", "orejas", "cubilete"],
+      "priority": 75
     }
   ]
 }

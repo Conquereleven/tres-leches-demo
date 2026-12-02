@@ -17,7 +17,8 @@ test("source REF_C: four-column desktop cards with anchored original popup",asyn
  const dialog=page.locator(".ref32-dialog");
  await expect(dialog).toBeVisible();
  await expect(dialog.locator(".ref32-dialog-heading")).toBeVisible();
- await expect(dialog.locator(".ref32-options")).toBeVisible();
+ await expect(dialog.getByRole("group", { name: "Variante", exact: true })).toBeVisible();
+ await expect(dialog.getByRole("group", { name: "Tamaño", exact: true })).toBeVisible();
  await expect(dialog.locator(".ref32-buy")).toBeVisible();
  await expect(product).toHaveAttribute("aria-expanded","true");
  const anchor=await product.boundingBox(),box=await dialog.boundingBox();

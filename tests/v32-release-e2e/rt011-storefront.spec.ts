@@ -92,13 +92,13 @@ test("RT01.1 Pan de Muerto availability, Panettone direct navigation and stale c
   const categoryTrigger = page.locator(".category-trigger");
   if (await categoryTrigger.isVisible()) await categoryTrigger.click();
   await page
-    .getByRole("button", { name: "Mexican Bakery", exact: true })
+    .getByRole("button", { name: "Bakery", exact: true })
     .focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("button", { name: "Mexican Bakery", exact: true, includeHidden: true }),
+    page.getByRole("button", { name: "Bakery", exact: true, includeHidden: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/category=mexican/);
+  await expect(page).toHaveURL(/category=bakery/);
   await expect(
     page.locator('[data-product-id="conchas-filled-pack"]'),
   ).toHaveCount(0);

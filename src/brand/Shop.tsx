@@ -130,6 +130,7 @@ type Summary = {
     productId: string;
     color?: TricolorColor;
     composition?: Composition;
+    rosca?: CartLine["rosca"];
     packSnapshot?: PackSnapshot;
     name: string;
     quantity: number;

@@ -1,3 +1,4 @@
+import { seasonalOfferPublished } from "./seasonal-offers";
 import { publishedPackRules } from "../domain/packs";
 import { packPricingPolicy } from "../domain/pack-pricing";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -48,7 +49,7 @@ export function publishedRevision(state: State, mode: StorefrontMode) {
 }
 /** An approved SKU in a private draft or a legacy catalog row cannot be quoted. */
 export function storefrontSkuPublished(state: State, sku: string) {
-  if (!isPanettoneSku(sku)) return true;
+  if (!isPanettoneSku(sku)) return seasonalOfferPublished(state, sku);
   if (heldPanettoneSku(sku)) return false;
   const productId = sku.slice(0, sku.lastIndexOf("-"));
   return (

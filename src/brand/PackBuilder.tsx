@@ -1,3 +1,4 @@
+import { roscaSelectionText } from "../../shared/rosca";
 import { calculatePackPrice } from "../../shared/pack-pricing";
 import "./pack-builder.css";
 import { useId } from "react";
@@ -243,6 +244,10 @@ export function CompositionDetails({
         {tricolorPreparation(line, language)}
       </span>
     );
+  if (line.rosca) {
+    const detail = roscaSelectionText(line.rosca, language);
+    return detail ? <span className="b-pack-composition">{detail}</span> : null;
+  }
   if (!line.composition) return null;
   const snapshot = line.packSnapshot;
   if (snapshot && !validPackSnapshot(line))

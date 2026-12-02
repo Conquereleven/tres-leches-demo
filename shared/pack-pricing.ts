@@ -1,3 +1,4 @@
+import { roscaToppingFils, validRoscaModifiers, type RoscaPriceSnapshot } from "./rosca";
 import {
   packSpec,
   normalizeComposition,
@@ -58,9 +59,18 @@ export function calculatePackPrice(
 }
 /** Frozen financial facts never depend on current flags, prices or eligibility. */
 export function acceptedLinePrice(
-  line: CommerceLine & { priceSnapshot?: PackPriceSnapshot },
+  line: CommerceLine & { priceSnapshot?: PackPriceSnapshot; roscaSnapshot?: RoscaPriceSnapshot },
   baseFils: number,
 ): number | null {
+  if (!validRoscaModifiers(line.productId, line.rosca)) return null;
+  if (line.rosca || line.roscaSnapshot) {
+    const s = line.roscaSnapshot;
+    if (!line.rosca || !s || s.policy !== "rosca-toppings-v1" || s.version !== 1) return null;
+    return money(baseFils) && baseFils > 0 && s.baseFils === baseFils &&
+      s.surchargeFils === roscaToppingFils[line.rosca.toppings.length] &&
+      money(s.unitPriceFils) && s.unitPriceFils === s.baseFils + s.surchargeFils &&
+      typeof s.preparation === "string" ? s.unitPriceFils : null;
+  }
   if (line.priceSnapshot === undefined)
     return money(baseFils) ? baseFils : null;
   if (!line.priceSnapshot) return null;

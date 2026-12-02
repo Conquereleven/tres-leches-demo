@@ -1,3 +1,5 @@
+import { seasonalOfferPublished } from "../catalog/seasonal-offers";
+import { calculateRoscaPrice, validRoscaModifiers } from "../../shared/rosca";
 import { calculatePackPrice } from "../../shared/pack-pricing";
 import {
   isTricolorColor,
@@ -41,6 +43,8 @@ export function validatePackLines(
   );
   const rules = enabled ? publishedPackRules(s) : [];
   for (const line of lines) {
+    requireThat(validRoscaModifiers(line.productId, line.rosca), "Invalid Rosca configuration", 422);
+    requireThat(seasonalOfferPublished(s, line.productId, !!line.rosca), "Product unavailable", 422);
     const tricolor = tricolorSpec(line.productId);
     if (tricolor) {
       requireThat(
@@ -102,7 +106,11 @@ export function validatePackLines(
 export function snapshotPackLines(s: State, lines: Line[]): Line[] {
   validatePackLines(s, lines);
   return lines.map((line) =>
-    tricolorSpec(line.productId)
+    line.rosca
+      ? { ...line, roscaSnapshot: calculateRoscaPrice(
+          line.productId, line.rosca, s.catalog!.find(p => p.id === line.productId)!.priceFils,
+        ) }
+      : tricolorSpec(line.productId)
       ? { ...line, packSnapshot: snapshotTricolor(line) }
       : !line.composition
         ? { ...line }

@@ -149,6 +149,7 @@ export function printOrder(
             name: c.name,
           })),
         };
+      if (l.roscaSnapshot?.preparation) line.preparation = l.roscaSnapshot.preparation;
       const title = trimmed(item.category) ?? "Other items";
       const group = groups.find((g) => g.title === title);
       if (group) group.lines.push(line);

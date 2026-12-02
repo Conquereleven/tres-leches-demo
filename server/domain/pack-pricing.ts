@@ -1,3 +1,4 @@
+import { calculateRoscaPrice } from "../../shared/rosca";
 import {
   acceptedLinePrice,
   premiumComponent,
@@ -36,7 +37,16 @@ export function packPricingPolicy(
   return { version: "pan-premium-v1", charges };
 }
 export function liveLinePrice(line: CommerceLine, products: CatalogItem[]) {
-  const base = products.find((p) => p.id === line.productId)?.priceFils ?? 0;
+  const product = products.find((p) => p.id === line.productId);
+  const base = product?.priceFils ?? 0;
+  if (line.rosca) {
+    requireThat(product?.active && product.availability !== "unavailable", "Product unavailable", 422);
+    try {
+      return calculateRoscaPrice(line.productId, line.rosca, base).unitPriceFils;
+    } catch {
+      requireThat(false, "Invalid Rosca configuration or price", 422);
+    }
+  }
   const policy = packPricingPolicy(products);
   if (
     !policy ||
@@ -57,11 +67,15 @@ export function acceptedPackPricesCurrent(
   state: import("./model").State,
   order: import("./model").Order,
 ) {
-  if (!premiumPricingEnabled()) return true;
+  const checkPackPrices = premiumPricingEnabled();
   try {
     return order.lines.every((line) => {
+      if (line.rosca || line.roscaSnapshot) {
+        const product = order.catalogSnapshot?.find(p => p.id === line.productId);
+        return !!product && acceptedLinePrice(line, product.priceFils) !== null;
+      }
       if (
-        !line.productId.startsWith("pan-de-muerto-") ||
+        !checkPackPrices || !line.productId.startsWith("pan-de-muerto-") ||
         !packSpec(line.productId) ||
         !line.composition
       )

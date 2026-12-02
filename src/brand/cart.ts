@@ -1,3 +1,4 @@
+import { calculateRoscaPrice, type RoscaModifiers } from "../../shared/rosca";
 import {
   calculatePackPrice,
   type PackPricingPolicy,
@@ -104,12 +105,14 @@ export const cart = {
     composition?: Composition,
     color?: TricolorColor,
     cakeMessage?: string,
+    rosca?: RoscaModifiers,
   ) {
     if (!productId || !Number.isSafeInteger(quantity) || quantity < 1) return;
     const entry = {
       productId,
       quantity,
       ...(color ? { color } : {}),
+      ...(rosca ? { rosca } : {}),
       ...(cakeMessage?.trim() ? { cakeMessage: cakeMessage.trim() } : {}),
       ...(composition
         ? { composition: normalizeComposition(composition) }
@@ -238,6 +241,13 @@ export function displayLinePrice(
   base: number,
   policy?: PackPricingPolicy | null,
 ) {
+  if (line.rosca) {
+    try {
+      return calculateRoscaPrice(line.productId, line.rosca, base).unitPriceFils;
+    } catch {
+      return Number.NaN;
+    }
+  }
   if (
     !policy ||
     !line.productId.startsWith("pan-de-muerto-") ||

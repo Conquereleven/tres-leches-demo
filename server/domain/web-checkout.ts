@@ -396,6 +396,7 @@ export function canonicalCartHash(
       requireThat(product?.active, "Product unavailable", 422);
       return {
         sku: line.productId,
+        ...(line.rosca ? { rosca: line.rosca } : {}),
         ...(line.color ? { color: line.color } : {}),
         ...(line.cakeMessage ? { cakeMessage: line.cakeMessage } : {}),
         ...(line.composition ? { composition: line.composition } : {}),
@@ -407,12 +408,14 @@ export function canonicalCartHash(
       lineKey({
         productId: a.sku,
         color: a.color,
-          cakeMessage: "cakeMessage" in a ? a.cakeMessage : undefined,
+        rosca: a.rosca,
+        cakeMessage: "cakeMessage" in a ? a.cakeMessage : undefined,
         composition: "composition" in a ? a.composition : undefined,
       }).localeCompare(
         lineKey({
           productId: b.sku,
           color: b.color,
+          rosca: b.rosca,
           cakeMessage: "cakeMessage" in b ? b.cakeMessage : undefined,
           composition: "composition" in b ? b.composition : undefined,
         }),
@@ -469,6 +472,7 @@ export function resumeWebCheckout(service: CommerceService, raw: unknown) {
             lines: frozen.items
               .map((i) => ({
                 sku: i.sku,
+                ...(i.rosca ? { rosca: i.rosca } : {}),
                 ...(i.color ? { color: i.color } : {}),
                 ...(i.cakeMessage ? { cakeMessage: i.cakeMessage } : {}),
                 ...(i.composition ? { composition: i.composition } : {}),
@@ -479,13 +483,15 @@ export function resumeWebCheckout(service: CommerceService, raw: unknown) {
                 lineKey({
                   productId: a.sku,
                   color: a.color,
-          cakeMessage: "cakeMessage" in a ? a.cakeMessage : undefined,
+                  rosca: a.rosca,
+                  cakeMessage: "cakeMessage" in a ? a.cakeMessage : undefined,
                   composition: "composition" in a ? a.composition : undefined,
                 }).localeCompare(
                   lineKey({
                     productId: b.sku,
                     color: b.color,
-          cakeMessage: "cakeMessage" in b ? b.cakeMessage : undefined,
+                    rosca: b.rosca,
+                    cakeMessage: "cakeMessage" in b ? b.cakeMessage : undefined,
                     composition: "composition" in b ? b.composition : undefined,
                   }),
                 ),
@@ -518,7 +524,7 @@ export function resumeWebCheckout(service: CommerceService, raw: unknown) {
         JSON.stringify({
           lines: lines
             .map(
-              ({ packSnapshot: _snapshot, priceSnapshot: _price, ...l }) => l,
+              ({ packSnapshot: _snapshot, priceSnapshot: _price, roscaSnapshot: _rosca, ...l }) => l,
             )
             .sort((a, b) => lineKey(a).localeCompare(lineKey(b))),
           method: method ?? "delivery",
@@ -874,6 +880,7 @@ export type WebCheckoutSummary = {
     composition?: Order["lines"][number]["composition"];
     packSnapshot?: Order["lines"][number]["packSnapshot"];
     cakeMessage?: string;
+    rosca?: Order["lines"][number]["rosca"];
     name: string;
     quantity: number;
     lineFils: number;
@@ -995,6 +1002,7 @@ export function readWebCheckoutStatus(
       ? {
           items: frozen.items.map((i) => ({
             productId: i.sku,
+            ...(i.rosca ? { rosca: i.rosca } : {}),
             ...(i.color ? { color: i.color } : {}),
             ...(i.cakeMessage ? { cakeMessage: i.cakeMessage } : {}),
             ...(i.packSnapshot ? { packSnapshot: i.packSnapshot } : {}),

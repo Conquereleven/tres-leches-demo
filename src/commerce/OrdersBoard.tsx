@@ -128,6 +128,7 @@ export function OrderCard({
               id={l.productId}
             />
             {preparationText(l) && <p lang="en">{preparationText(l)}</p>}
+                  {l.roscaSnapshot?.preparation && <p lang="en" data-rosca-preparation>{l.roscaSnapshot.preparation}</p>}
                   {l.cakeMessage && <p lang="en" data-cake-inscription><strong>Cake inscription:</strong> {l.cakeMessage}</p>}
           </li>
         ))}

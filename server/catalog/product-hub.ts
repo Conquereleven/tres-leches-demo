@@ -1,3 +1,4 @@
+import { isRoscaSku, offeredRoscaSku } from "../../shared/rosca";
 import {
   premiumPricingEnabled,
   packPricingPolicy,
@@ -169,7 +170,7 @@ export const hubCommandSchema = z.discriminatedUnion("type", [
           media: z.array(mediaLink).max(50),
         })
         .strict(),
-      variants: z.array(variantInput).min(1).max(60),
+      variants: z.array(variantInput).max(60),
     })
     .strict(),
   z
@@ -697,6 +698,8 @@ function applySaveProduct(
   const live = published(s);
   const f = draft.foundation;
   const { product, variants } = cmd;
+  if (!variants.length && product.commercialState !== "draft")
+    throw new DomainError(422, "A product needs a variant before publication");
   const family = f.families.find((x) => x.id === product.familyId);
   if (!f.categories.some((c) => c.id === product.categoryId))
     throw new DomainError(422, "Unknown category");
@@ -730,6 +733,8 @@ function applySaveProduct(
         "An existing SKU cannot be deleted; deactivate it instead",
       );
   for (const v of variants) {
+    if (isRoscaSku(v.skuId) && (!offeredRoscaSku(v.skuId) || product.id !== "rosca-de-reyes"))
+      throw new DomainError(422, "Unsupported Rosca SKU");
     const elsewhere = f.variants.find(
       (x) => lower(x.skuId) === lower(v.skuId) && x.productId !== product.id,
     );
@@ -799,6 +804,7 @@ function applySaveProduct(
     const item = draft.catalog.find((c) => c.id === v.skuId);
     if (item)
       Object.assign(item, {
+        ...(existing?.categoryId !== product.categoryId ? { category: categoryName } : {}),
         name: catalogName,
         priceFils,
         active,

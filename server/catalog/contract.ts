@@ -223,7 +223,7 @@ export function validateFoundation(
       (!p.slug || !p.familyId || !p.categoryId)
     )
       throw new Error("Published product lacks relationships");
-    if (!f.variants.some((v) => v.productId === p.id))
+    if (p.commercialState !== "draft" && !f.variants.some((v) => v.productId === p.id))
       throw new Error("Product lacks variants");
   }
   for (const v of f.variants) {
