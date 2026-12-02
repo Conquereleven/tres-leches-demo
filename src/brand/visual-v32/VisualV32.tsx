@@ -446,7 +446,7 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
       <img key={filter} {...editorialPhoto(filter)} alt="" decoding="async"/>
     </div>}
     {showRosca&&available&&config&&<RoscaConfigurator config={config} available={roscaOptions}
-      modifiersPublished={modifiersPublished} hotOptions={hotOptions}/>}
+      modifiersPublished={modifiersPublished} hotOptions={hotOptions} requestedSku={params.get("sku")}/>}
     {products}
     <p className="v32-cart-status" role="status" aria-live="polite">{addedMessage}</p>
   </main>;
@@ -561,6 +561,10 @@ export function VisualV32({pathname,search="",staticPage=false}:{pathname:string
   const compact=useSyncExternalStore(subscribeViewport,viewportSnapshot,serverViewport);
   const path=pathname.replace(/\/+$/,"").slice(origin.length) || "/";
   const legacyRosca=!staticPage&&path==="/menu/rosca-de-reyes";
+  const bakerySearch=legacyRosca?new URLSearchParams(search):null;
+  bakerySearch?.set("category","rosca-de-reyes");
+  bakerySearch?.delete("q");
+  bakerySearch?.delete("subcategory");
   const home=path==="/", menu=path==="/menu", bakery=path==="/bakery"||legacyRosca;
   const commerce = ["/cart","/checkout","/checkout/return","/how-to-order","/contact"].includes(path) || isPolicyPath(path);
   const scene=home?"home-scene structural-home":menu?"menu-scene":bakery?
@@ -570,7 +574,7 @@ export function VisualV32({pathname,search="",staticPage=false}:{pathname:string
     <div className={"scene "+scene}>
       <Blossoms/><StorefrontHeader/>
       {home?<Home staticPage={staticPage}/>:menu?<Landing/>:bakery?
-        <Bakery search={legacyRosca?"?category=rosca-de-reyes":search} staticPage={staticPage} compact={compact}/>:path==="/journal"?<Journal/>:
+        <Bakery search={bakerySearch?.toString()??search} staticPage={staticPage} compact={compact}/>:path==="/journal"?<Journal/>:
         staticPage&&path==="/cart"?<main id="main" />:
         path.startsWith("/menu/")?(staticPage?<main id="main" data-product-slot="true"/>:<ProductRoute slug={path.slice(6)}/>):commerce?
         <div className="v32-commerce-shell" data-visual-route={path}><VisualCommerce key={path} path={path}/></div>:<MissingPage/>}

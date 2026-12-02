@@ -6,6 +6,22 @@ const chocolate = "conchas-traditional--chocolate";
 const tricolor = "conchas-traditional--tricolor";
 const chocolatePack = "conchas-traditional-pack";
 
+test("Rosca legacy links retain the requested sellable SKU", async ({ page }) => {
+  const builder = page.locator("[data-rosca-configurator]");
+  for (const route of [
+    "/menu/rosca-de-reyes?sku=rosca-de-reyes-1-kg",
+    "/menu?product=rosca-de-reyes&sku=rosca-de-reyes-1-kg",
+  ]) {
+    await page.goto(route);
+    await expect(page).toHaveURL(/\/bakery\?.*category=rosca-de-reyes/);
+    await expect(builder.getByRole("radio", { name: /^1 kg/ })).toBeChecked();
+    await expect(builder.locator("output")).toContainText("AED 160");
+  }
+  await page.goto("/menu/rosca-de-reyes?sku=rosca-de-reyes-blackberry-mono-portion");
+  await expect(builder.getByRole("radio", { name: /^Individual/ })).toBeChecked();
+  await expect(builder.getByRole("radio", { name: /^Blackberry/ })).not.toBeChecked();
+});
+
 for (const locale of ["en", "es", "ar"] as const) {
   test(`RT01.1 ${locale}: the card, dialog, SKU and persisted cart agree`, async ({
     page,

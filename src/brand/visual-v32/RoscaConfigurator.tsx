@@ -7,7 +7,7 @@ import { QuantityInput } from "../QuantityInput";
 import { storefrontMoney } from "./ApprovedPurchaseSelector";
 import {
   fillings, roscaLines, roscaNames, roscaSizes, roscaSku, toppings,
-  roscaToppingFils, type RoscaModifiers, type RoscaLine, type RoscaSize,
+  roscaToppingFils, roscaVariant, type RoscaModifiers, type RoscaLine, type RoscaSize,
 } from "../../../shared/rosca";
 
 const experience = {
@@ -37,27 +37,30 @@ const copy = {
 
 const unavailableOption = { en: "Unavailable", es: "No disponible", ar: "غير متاح" };
 
-export function RoscaConfigurator({ config, available, modifiersPublished, hotOptions }: {
+export function RoscaConfigurator({ config, available, modifiersPublished, hotOptions, requestedSku }: {
   config: CheckoutConfig;
   available: ReadonlySet<string>;
   modifiersPublished: boolean;
   hotOptions: readonly string[];
+  requestedSku: string | null;
 }) {
   const { language } = useLanguage();
   const names = roscaNames[language];
   const t = copy[language];
   const cartLines = useCart();
   const id = useId();
-  const [line, setLine] = useState<RoscaLine>();
-  const [size, setSize] = useState<RoscaSize>("mono-portion");
+  const canBuy = (kind: RoscaLine, option: RoscaSize) =>
+    (kind !== "blackberry" || option !== "mono-portion") &&
+    (kind === "classic" || modifiersPublished) && available.has(roscaSku(kind, option));
+  const variant = requestedSku ? roscaVariant(requestedSku) : undefined;
+  const requested = variant && canBuy(variant.line, variant.size) ? variant : undefined;
+  const [line, setLine] = useState<RoscaLine | undefined>(requested?.line);
+  const [size, setSize] = useState<RoscaSize>(requested?.size ?? "mono-portion");
   const [filling, setFilling] = useState<RoscaModifiers["filling"]>();
   const [selected, setSelected] = useState<RoscaModifiers["toppings"]>([]);
   const [quantity, setQuantity] = useState(1);
   const [validQuantity, setValidQuantity] = useState(true);
   const [added, setAdded] = useState(false);
-  const canBuy = (kind: RoscaLine, option: RoscaSize) =>
-    (kind !== "blackberry" || option !== "mono-portion") &&
-    (kind === "classic" || modifiersPublished) && available.has(roscaSku(kind, option));
   const kind = line ?? roscaLines.find(option => roscaSizes.some(size => canBuy(option, size))) ?? "classic";
   const sizes = roscaSizes.filter(option => kind !== "blackberry" || option !== "mono-portion");
   const currentSize = sizes.includes(size) && canBuy(kind, size) ? size : sizes.find(option => canBuy(kind, option));
