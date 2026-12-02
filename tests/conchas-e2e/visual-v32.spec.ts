@@ -221,8 +221,18 @@ test("V3.2 commerce pill variants use canonical SKU prices and preserve AddToCar
   const after=await dlg.locator(".ref32-price strong").innerText();
   expect(after).not.toBe(before);
   await expect(dlg.locator(".ref32-buy").last()).toBeEnabled();
-  const rect=await dlg.boundingBox();
-  expect(rect).not.toBeNull();expect(rect!.y).toBeGreaterThanOrEqual(0);
+  const placement = await dlg.evaluate((panel) => {
+    const card = document.querySelector('[data-product-id="tres-leches--classic"][aria-expanded="true"]');
+    const bounds = panel.getBoundingClientRect();
+    const anchor = card?.getBoundingClientRect();
+    return {
+      distance: anchor && (panel.getAttribute("data-placement") === "above"
+        ? anchor.top - bounds.bottom : bounds.top - anchor.bottom),
+      withinWidth: bounds.left >= -1 && bounds.right <= window.innerWidth + 1,
+    };
+  });
+  expect(placement.distance).toBeCloseTo(12, 0);
+  expect(placement.withinWidth).toBe(true);
   await dlg.locator(".ref32-buy").scrollIntoViewIfNeeded();
   await expect(dlg.locator(".ref32-buy")).toBeInViewport();
 });
@@ -397,18 +407,28 @@ test("REF_D mobile layout: note, aligned price and quantity, and one full-width 
  const qty=popup.locator(".ref32-price-quantity .ref32-quantity");
  const note=popup.locator(".ref32-note input");
  const cta=popup.locator(".ref32-dialog-footer .ref32-buy");
- await expect(price).toBeVisible();await expect(qty).toBeVisible();
- await expect(note).toBeVisible();await expect(cta).toBeVisible();
- const a=await price.boundingBox(),b=await qty.boundingBox(),c=await cta.boundingBox();
- expect(a).not.toBeNull();expect(b).not.toBeNull();expect(c).not.toBeNull();
- expect(Math.abs(a!.y+a!.height/2-(b!.y+b!.height/2))).toBeLessThan(28);
- expect(c!.y).toBeGreaterThan(a!.y+a!.height);
- const footer=await popup.locator(".ref32-dialog-footer").boundingBox();
- expect(footer).not.toBeNull();
- expect(c!.x).toBeCloseTo(footer!.x, 0);
- expect(c!.width).toBeCloseTo(footer!.width, 0);
- expect(c!.x).toBeGreaterThanOrEqual(0);
- expect(c!.x+c!.width).toBeLessThanOrEqual(390);
+ await note.scrollIntoViewIfNeeded();
+ await expect(note).toBeInViewport();
+ await qty.scrollIntoViewIfNeeded();
+ await expect(price).toBeInViewport();
+ await expect(qty).toBeInViewport();
+ await expect(cta).toBeInViewport();
+ // The details scroll independently of the footer. Sample all boxes in one
+ // frame after scrolling the price row into view.
+ const layout = await popup.evaluate((panel) => {
+   const box = (selector: string) => panel.querySelector(selector)!.getBoundingClientRect();
+   const a = box(".ref32-price"), b = box(".ref32-quantity"), c = box(".ref32-buy");
+   const footer = box(".ref32-dialog-footer");
+   return { centerDifference: Math.abs(a.y + a.height / 2 - b.y - b.height / 2),
+     priceBottom: a.bottom, ctaTop: c.top, ctaLeft: c.left, ctaRight: c.right,
+     ctaWidth: c.width, footerLeft: footer.left, footerWidth: footer.width };
+ });
+ expect(layout.centerDifference).toBeLessThan(28);
+ expect(layout.ctaTop).toBeGreaterThan(layout.priceBottom);
+ expect(layout.ctaLeft).toBeCloseTo(layout.footerLeft, 0);
+ expect(layout.ctaWidth).toBeCloseTo(layout.footerWidth, 0);
+ expect(layout.ctaLeft).toBeGreaterThanOrEqual(0);
+ expect(layout.ctaRight).toBeLessThanOrEqual(390);
  if(info.project.name==="chromium"){
    mkdirSync("docs/brand/brand02/conchas",{recursive:true});
    await page.screenshot({path:"docs/brand/brand02/conchas/v32-ref-d-mobile-390.png",animations:"disabled"});

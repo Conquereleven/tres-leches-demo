@@ -321,7 +321,7 @@ test("product cards keep one approved primary, with no gallery and no editorial 
   // Legacy editorial showcase stays absent.
   await expect(page.locator(".b-category-showcase")).toHaveCount(0);
   await expect(page.locator(".b-official-rotation")).toHaveCount(0);
-  // The purchase dialog carries no gallery UI.
+  // Quick purchase can show one photo assigned to the selected SKU.
   const panCard = page.locator(
     '.ref32-product[data-product-id="pan-de-muerto-filled-pack"]',
   );
@@ -330,7 +330,18 @@ test("product cards keep one approved primary, with no gallery and no editorial 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.locator(".b-product-gallery")).toHaveCount(0);
-  await expect(dialog.locator("img")).toHaveCount(0);
+  const pack = catalog.products.find((p) => p.id === "pan-de-muerto-filled-pack")!;
+  const sku = await dialog.getAttribute("data-selected-sku");
+  const option = pack.options.find((o) => o.id === sku)!;
+  const primary = option.media.find((link) => link.role === "primary");
+  expect(primary).toBeDefined();
+  const urls = catalog.assets.find((asset) => asset.id === primary!.assetId)!
+    .derivatives.map(({ src }) => new URL(src, page.url()).href);
+  const preview = dialog.locator("img");
+  await expect(preview).toHaveCount(1);
+  await expect.poll(async () => urls.includes(await preview.evaluate((img: HTMLImageElement) =>
+    img.naturalWidth ? img.currentSrc : "",
+  ))).toBe(true);
 });
 
 test("dynamic homepage HTML cannot show stale bundled product photos before JavaScript loads", async ({
