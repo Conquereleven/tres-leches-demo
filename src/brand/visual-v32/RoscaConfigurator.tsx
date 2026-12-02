@@ -7,7 +7,7 @@ import { QuantityInput } from "../QuantityInput";
 import { storefrontMoney } from "./ApprovedPurchaseSelector";
 import {
   fillings, roscaLines, roscaNames, roscaSizes, roscaSku, toppings,
-  roscaToppingFils, type RoscaModifiers, type RoscaLine, type RoscaSize,
+  roscaToppingFils, roscaVariant, type RoscaModifiers, type RoscaLine, type RoscaSize,
 } from "../../../shared/rosca";
 
 const experience = {
@@ -20,11 +20,11 @@ function Choices({ title, children }: { title: string; children: ReactNode }) {
   return <fieldset className="rosca-step"><legend>{title}</legend><div className="rosca-choices">{children}</div></fieldset>;
 }
 
-function Choice({ name, checked, onChange, children, multiple = false }: {
-  name?: string; checked: boolean; onChange: () => void; children: ReactNode; multiple?: boolean;
+function Choice({ name, checked, onChange, children, multiple = false, disabled = false }: {
+  name?: string; checked: boolean; onChange: () => void; children: ReactNode; multiple?: boolean; disabled?: boolean;
 }) {
   return <label className="rosca-choice">
-    <input type={multiple ? "checkbox" : "radio"} name={name} checked={checked} onChange={onChange} />
+    <input type={multiple ? "checkbox" : "radio"} name={name} checked={checked} onChange={onChange} disabled={disabled} />
     <span className="rosca-choice-body">{children}</span>
   </label>;
 }
@@ -35,101 +35,102 @@ const copy = {
   ar: { line: "روسكا", size: "الحجم والحصص", filling: "الحشوة", choose: "اختر الحشوة", toppings: "الإضافات", quantity: "الكمية", total: "المجموع", add: "أضف إلى السلة", added: "أُضيف إلى السلة", unavailable: "هذا الخيار غير متاح للطلب عبر الإنترنت." },
 } as const;
 
-export function RoscaConfigurator({ config, available, hotOptions }: {
+const unavailableOption = { en: "Unavailable", es: "No disponible", ar: "غير متاح" };
+
+export function RoscaConfigurator({ config, available, modifiersPublished, hotOptions, requestedSku }: {
   config: CheckoutConfig;
   available: ReadonlySet<string>;
+  modifiersPublished: boolean;
   hotOptions: readonly string[];
+  requestedSku: string | null;
 }) {
   const { language } = useLanguage();
   const names = roscaNames[language];
   const t = copy[language];
   const cartLines = useCart();
   const id = useId();
-  const [line, setLine] = useState<RoscaLine>("classic");
-  const [size, setSize] = useState<RoscaSize>("mono-portion");
+  const canBuy = (kind: RoscaLine, option: RoscaSize) =>
+    (kind !== "blackberry" || option !== "mono-portion") &&
+    (kind === "classic" || modifiersPublished) && available.has(roscaSku(kind, option));
+  const variant = requestedSku ? roscaVariant(requestedSku) : undefined;
+  const requested = variant && canBuy(variant.line, variant.size) ? variant : undefined;
+  const [line, setLine] = useState<RoscaLine | undefined>(requested?.line);
+  const [size, setSize] = useState<RoscaSize>(requested?.size ?? "mono-portion");
   const [filling, setFilling] = useState<RoscaModifiers["filling"]>();
   const [selected, setSelected] = useState<RoscaModifiers["toppings"]>([]);
   const [quantity, setQuantity] = useState(1);
   const [validQuantity, setValidQuantity] = useState(true);
   const [added, setAdded] = useState(false);
-  const sizesFor = (kind: RoscaLine) => roscaSizes.filter(option =>
-    !(kind === "blackberry" && option === "mono-portion") && available.has(roscaSku(kind, option)));
-  const types = roscaLines.filter(kind => sizesFor(kind).length);
-  const kind = types.includes(line) ? line : types[0];
-  if (!kind) return <div className="rosca-experience">
-    <p role="status">{t.unavailable}</p>
-    <HotChocolate config={config} options={hotOptions} />
-  </div>;
-  const sizes = sizesFor(kind);
-  const currentSize = sizes.includes(size) ? size : sizes[0]!;
-  const sku = roscaSku(kind, currentSize);
+  const kind = line ?? roscaLines.find(option => roscaSizes.some(size => canBuy(option, size))) ?? "classic";
+  const sizes = roscaSizes.filter(option => kind !== "blackberry" || option !== "mono-portion");
+  const currentSize = sizes.includes(size) && canBuy(kind, size) ? size : sizes.find(option => canBuy(kind, option));
+  const sku = currentSize ? roscaSku(kind, currentSize) : undefined;
   const product = config.products.find(item => item.id === sku);
-  const preparation = { ...(kind === "filled" && filling ? { filling } : {}), toppings: selected };
-  const cartLine = { productId: sku, quantity, rosca: preparation };
-  const pricedLine = kind === "filled" && !filling
-    ? { ...cartLine, rosca: { ...preparation, filling: fillings[0] } }
-    : cartLine;
-  const unit = displayLinePrice(pricedLine, product?.priceFils ?? 0, config.packPricing);
-  const total = unit * quantity;
-  const { max } = cartQuantityBounds(cartLines, cartLine);
+  const custom = !!product && modifiersPublished;
+  const preparation = custom ? { ...(kind === "filled" && filling ? { filling } : {}), toppings: selected } : undefined;
+  const pricedLine = { productId: sku ?? "", quantity, rosca: preparation };
+  const total = product ? displayLinePrice(pricedLine, product.priceFils, config.packPricing) * quantity : NaN;
+  const { max } = cartQuantityBounds(cartLines, pricedLine);
   const ready = config.enabled && !!product && validQuantity && quantity <= max &&
     Number.isSafeInteger(total) && total > 0 && (kind !== "filled" || !!filling);
   const money = (amount: number) => storefrontMoney(amount, language);
 
   const labels = experience[language];
-  const photo = selectedOptionMedia("rosca-de-reyes", "rosca-commercial", "", sku);
-  const toppingText = selected.length ? selected.map(item => names[item]).join(" · ") : labels.none;
-  const readyTotal = Number.isSafeInteger(total) && (kind !== "filled" || !!filling);
+  const photo = sku && selectedOptionMedia("rosca-de-reyes", "rosca-commercial", "", sku);
+  const toppingText = preparation?.toppings.length ? preparation.toppings.map(item => names[item]).join(" · ") : labels.none;
 
   return <div className="rosca-experience">
     <div className="rosca-product">
       <figure className="rosca-product-photo">
-        {photo ? <MediaPicture key={sku} asset={photo} alt={`${names[kind]} · ${names[currentSize]}`} sizes="(max-width: 760px) 94vw, 480px" />
+        {photo && currentSize ? <MediaPicture key={sku} asset={photo} alt={`${names[kind]} · ${names[currentSize]}`} sizes="(max-width: 760px) 94vw, 480px" />
           : <img src="/brand/editorial/rosca-de-reyes.jpg" alt={labels.photo} loading="lazy" decoding="async" />}
       </figure>
       <form className="rosca-builder" data-rosca-configurator onChange={() => setAdded(false)}
         onSubmit={event => {
           event.preventDefault();
-          if (!ready) return;
+          if (!ready || !sku) return;
           cart.add(sku, quantity, undefined, undefined, undefined, preparation);
           setAdded(true);
         }}>
         <Choices title={t.line}>
-          {types.map(option => <Choice key={option} name={id+"-type"} checked={kind === option}
-            onChange={() => setLine(option)}>{names[option]}</Choice>)}
+          {roscaLines.map(option => <Choice key={option} name={id+"-type"} checked={kind === option}
+            onChange={() => setLine(option)}>{names[option]}
+            {!roscaSizes.some(size => canBuy(option, size)) && <small>{unavailableOption[language]}</small>}
+          </Choice>)}
         </Choices>
         <Choices title={t.size}>
           {sizes.map(option => {
-            const price = config.products.find(item => item.id === roscaSku(kind, option))?.priceFils;
+            const price = canBuy(kind, option) ? config.products.find(item => item.id === roscaSku(kind, option))?.priceFils : undefined;
             const [weight, servings] = names[option].split(" · ");
-            return <Choice key={option} name={id+"-size"} checked={currentSize === option} onChange={() => setSize(option)}>
+            return <Choice key={option} name={id+"-size"} checked={currentSize === option} disabled={price === undefined} onChange={() => setSize(option)}>
               <strong>{weight}</strong>{servings && <small>{servings}</small>}
-              {price !== undefined && <small>{money(price)}</small>}
+              <small>{price === undefined ? unavailableOption[language] : money(price)}</small>
             </Choice>;
           })}
         </Choices>
         {kind === "filled" && <Choices title={t.filling}>
-          {fillings.map(option => <Choice key={option} name={id+"-filling"} checked={filling === option}
+          {fillings.map(option => <Choice key={option} name={id+"-filling"} checked={custom && filling === option} disabled={!custom}
             onChange={() => setFilling(option)}>{names[option]}</Choice>)}
         </Choices>}
-        <Choices title={t.toppings}>
-          {toppings.map(option => <Choice key={option} multiple checked={selected.includes(option)}
+        <Choices title={custom ? t.toppings : `${t.toppings} · ${unavailableOption[language]}`}>
+          {toppings.map(option => <Choice key={option} multiple checked={custom && selected.includes(option)} disabled={!custom}
             onChange={() => setSelected(previous => toppings.filter(item =>
               item === option ? !previous.includes(item) : previous.includes(item)))}>{names[option]}</Choice>)}
         </Choices>
         <div className="rosca-review">
           <h2>{labels.review}</h2>
           <div className="rosca-review-details" aria-live="polite">
-            <strong>{names[kind]} · {names[currentSize]}</strong>
-            {kind === "filled" && <p>{filling ? names[filling] : t.choose}</p>}
-            <p>{toppingText} · +{money(roscaToppingFils[selected.length]!)}</p>
+            <strong>{names[kind]}{currentSize && ` · ${names[currentSize]}`}</strong>
+            {!product && <p>{t.unavailable}</p>}
+            {custom && kind === "filled" && <p>{filling ? names[filling] : t.choose}</p>}
+            <p>{toppingText} · +{money(roscaToppingFils[preparation?.toppings.length ?? 0]!)}</p>
           </div>
           <div className="rosca-buy-row">
             <label>{t.quantity}
               <QuantityInput label={t.quantity} value={quantity} min={1} max={max}
                 onChange={setQuantity} onDraftValidityChange={setValidQuantity} showMaximum={false} />
             </label>
-            <output aria-live="polite">{t.total} · {readyTotal ? money(total) : "—"}</output>
+            <output aria-live="polite">{t.total} · {Number.isSafeInteger(total) ? money(total) : "—"}</output>
             <button type="submit" className="v32-new-action" disabled={!ready}>{t.add}</button>
           </div>
           <p role="status">{added ? t.added : ""}</p>
@@ -151,16 +152,16 @@ function HotChocolate({ config, options }: { config: CheckoutConfig; options: re
   const [quantity, setQuantity] = useState(1);
   const [valid, setValid] = useState(true);
   const [added, setAdded] = useState(false);
-  const products = ["hot-chocolate-500-ml", "hot-chocolate-1-litre"].flatMap((sku, index) => {
+  const products = ["hot-chocolate-500-ml", "hot-chocolate-1-litre"].map((sku, index) => {
     const product = options.includes(sku) && config.products.find(item => item.id === sku);
-    return product ? [{ ...product, size: sizes[index] }] : [];
+    return { id: sku, size: sizes[index], price: product ? product.priceFils : undefined };
   });
-  const selected = products.find(product => product.id === selection) ?? products[0];
-  if (!selected) return null;
-  const total = selected.priceFils * quantity;
-  const { max } = cartQuantityBounds(lines, { productId: selected.id, quantity });
+  const selected = products.find(product => product.id === selection && product.price !== undefined) ??
+    products.find(product => product.price !== undefined);
+  const total = selected?.price === undefined ? NaN : selected.price * quantity;
+  const { max } = cartQuantityBounds(lines, { productId: selected?.id ?? "", quantity });
   const ready = config.enabled && valid && quantity <= max && Number.isSafeInteger(total) && total > 0;
-  const photo = selectedOptionMedia("hot-chocolate", "hot-chocolate", "", selected.id) ??
+  const photo = (selected && selectedOptionMedia("hot-chocolate", "hot-chocolate", "", selected.id)) ??
     selectedProductMedia("hot-chocolate", "hot-chocolate", "");
   const money = (amount: number) => storefrontMoney(amount, language);
 
@@ -172,13 +173,15 @@ function HotChocolate({ config, options }: { config: CheckoutConfig; options: re
     </div>
     <form onChange={() => setAdded(false)} onSubmit={event => {
       event.preventDefault();
-      if (!ready) return;
+      if (!ready || !selected) return;
       cart.add(selected.id, quantity);
       setAdded(true);
     }}>
       <Choices title={language === "ar" ? "الحجم" : language === "es" ? "Tamaño" : "Size"}>
-        {products.map(product => <Choice key={product.id} name={id+"-size"} checked={selected.id === product.id}
-          onChange={() => setSelection(product.id)}><strong>{product.size}</strong><small>{money(product.priceFils)}</small></Choice>)}
+        {products.map(product => <Choice key={product.id} name={id+"-size"} checked={selected?.id === product.id}
+          disabled={product.price === undefined} onChange={() => setSelection(product.id)}>
+          <strong>{product.size}</strong><small>{product.price === undefined ? unavailableOption[language] : money(product.price)}</small>
+        </Choice>)}
       </Choices>
       <div className="rosca-buy-row">
         <label>{t.quantity}

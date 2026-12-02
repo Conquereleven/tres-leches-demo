@@ -370,7 +370,7 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
   const matching=catalog.filter(({product,family,price})=>
     (filter==="all"||categoryFor(family.category,product.id)===filter)&&
     (!subcategory||family.category===subcategory)&&
-    (!q||((price!==null||family.category==="panettone")&&[product.title, productTitle(product,language,published,text), product.description??"", productDescription(product,language,published)??"", product.variant,
+    (!q||((price!==null||family.category==="panettone"||product.id==="rosca-de-reyes")&&[product.title, productTitle(product,language,published,text), product.description??"", productDescription(product,language,published)??"", product.variant,
       ...menu.categories.filter(c=>c.id===family.category).flatMap(c=>[c.name,categoryName(c.id,c.name)]),
       ...groups.filter(g=>g.id===categoryFor(family.category,product.id)).flatMap(g=>[g.en,g.es,g.ar]),
     ].some(value=>value.toLocaleLowerCase(language).includes(q)))));
@@ -382,11 +382,17 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
       ]
     : matching;
   const groupName=groups.find(group=>group.id===filter)?.[language];
-  const roscaOptions=new Set(catalog.filter(it=>it.family.category==="rosca-de-reyes")
-    .flatMap(it=>it.options.filter(option=>roscaVariant(option.id)).map(option=>option.id)));
+  // The live Rosca product can still belong to Seasonal. Its stable ID
+  // determines presentation, while Product Hub still controls modifier eligibility.
+  const rosca=catalog.find(item=>item.product.id==="rosca-de-reyes");
+  const roscaOptions=new Set(rosca?.options.filter(option=>roscaVariant(option.id)).map(option=>option.id));
+  const modifiersPublished=published.status==="live"&&published.catalog.products.some(
+    product=>product.id==="rosca-de-reyes"&&product.categoryId==="rosca-de-reyes");
   const showRosca=filter==="rosca-de-reyes"&&!q&&!subcategory;
+  const roscaSearchMatch=!!q&&matching.some(item=>item.product.id==="rosca-de-reyes");
+  const roscaHref=`${origin}/bakery?category=rosca-de-reyes&lang=${language}`;
   const hotOptions=catalog.find(item=>item.product.id==="hot-chocolate")?.options.map(option=>option.id)??[];
-  const visibleItems=showRosca?items.filter(item=>item.product.id!=="hot-chocolate"&&!item.family.options.some(option=>roscaVariant(option.id))):items;
+  const visibleItems=items.filter(item=>item.product.id!=="rosca-de-reyes"&&(!showRosca||item.product.id!=="hot-chocolate"));
   const active=visibleItems.find(({product,price})=>product.id===selected&&price!==null)?.product;
   const ui=navigationLabels[language];
   const filters=<div id="catalog-categories" className="filters" role="group" aria-label={ui.categories} hidden={compact&&!filtersOpen}>
@@ -402,13 +408,12 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
     {staticPage?<noscript><p className="v32-message">{storefrontLabels[language].productOptions} <a href={language==="en"?"/contact":`/contact?lang=${language}`}>{visualNav[language].contact}</a></p></noscript>:
       !available?<div className="v32-message" role="status"><p>{waiting?t.loading:t.orderingUnavailable}</p>
         <button type="button" onClick={retry}>{t.retry}</button></div>:
-      !visibleItems.length&&!(showRosca&&(roscaOptions.size||hotOptions.length))?<p className="no-results v32-search-empty" role="status">{t.notFound}</p>:
+      !visibleItems.length&&!showRosca&&!roscaSearchMatch?<p className="no-results v32-search-empty" role="status">{t.notFound}</p>:
+      visibleItems.length>0&&
       <div className={"product-grid structural-grid"+(compact?" vr007-grid":"")} data-grid-columns={compact?undefined:"4"}>
         {visibleItems.map(({product,family,price})=><ApprovedProductCard key={product.id} product={product}
           familyId={family.id} variant={product.variant} price={price}
-          detailsHref={family.category==="rosca-de-reyes"&&family.options.some(option=>roscaVariant(option.id))
-            ? `${origin}/bakery?category=rosca-de-reyes&lang=${language}`
-            : family.category==="panettone"&&price===null
+          detailsHref={family.category==="panettone"&&price===null
               ? origin+"/menu/"+product.slug+(language==="en"?"":`?lang=${language}`) : undefined}
           active={active?.id===product.id} onSelect={element=>{
             trigger.current=element;setAddedMessage("");setSelected(product.id);
@@ -416,6 +421,7 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
           {active?.id===product.id&&<ApprovedPurchasePopup key={product.id} product={product} onClose={close} onAdded={afterAdd} anchor={trigger.current} showGalleryLink={origin===""}/>}
         </ApprovedProductCard>)}
       </div>}
+    {roscaSearchMatch&&<a className="v32-new-action" href={roscaHref}>{{en:"Create your Rosca",es:"Crea tu Rosca",ar:"صمّم الروسكا الخاصة بك"}[language]}</a>}
   </div>;
   return <main className="catalog-main" id="main">
     <div className="catalog-intro">
@@ -439,7 +445,8 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
     {filter!=="all"&&<div className="v32-category-editorial" data-editorial-category={filter} aria-hidden="true">
       <img key={filter} {...editorialPhoto(filter)} alt="" decoding="async"/>
     </div>}
-    {showRosca&&available&&config&&<RoscaConfigurator config={config} available={roscaOptions} hotOptions={hotOptions}/>}
+    {showRosca&&available&&config&&<RoscaConfigurator config={config} available={roscaOptions}
+      modifiersPublished={modifiersPublished} hotOptions={hotOptions} requestedSku={params.get("sku")}/>}
     {products}
     <p className="v32-cart-status" role="status" aria-live="polite">{addedMessage}</p>
   </main>;
@@ -470,8 +477,6 @@ function ProductRoute({slug}:{slug:string}){
   const family=menuProductFamily(menu,product);
   const options=purchasableOptions(family,menu.status,config,now);
   if(family.category==="pan"&&!options.length)return <MissingPage/>;
-  if(config&&family.category==="rosca-de-reyes"&&family.options.some(option=>roscaVariant(option.id)))return <Bakery
-    search="?category=rosca-de-reyes" compact={false}/>;
   return <ProductDetail key={product.id} product={product} family={family}
     price={options.length?Math.min(...options.map(option=>option.priceFils)):null}/>;
 }
@@ -555,7 +560,12 @@ export function VisualV32({pathname,search="",staticPage=false}:{pathname:string
   const {language}=useLanguage();
   const compact=useSyncExternalStore(subscribeViewport,viewportSnapshot,serverViewport);
   const path=pathname.replace(/\/+$/,"").slice(origin.length) || "/";
-  const home=path==="/", menu=path==="/menu", bakery=path==="/bakery";
+  const legacyRosca=!staticPage&&path==="/menu/rosca-de-reyes";
+  const bakerySearch=legacyRosca?new URLSearchParams(search):null;
+  bakerySearch?.set("category","rosca-de-reyes");
+  bakerySearch?.delete("q");
+  bakerySearch?.delete("subcategory");
+  const home=path==="/", menu=path==="/menu", bakery=path==="/bakery"||legacyRosca;
   const commerce = ["/cart","/checkout","/checkout/return","/how-to-order","/contact"].includes(path) || isPolicyPath(path);
   const scene=home?"home-scene structural-home":menu?"menu-scene":bakery?
     "catalog-scene structural-catalog "+(compact?"mobile-scene vr007":"desktop-scene"):"public-scene structural-home";
@@ -563,7 +573,8 @@ export function VisualV32({pathname,search="",staticPage=false}:{pathname:string
     <a className="v32-skip" href="#main">{navigationLabels[language].skip}</a>
     <div className={"scene "+scene}>
       <Blossoms/><StorefrontHeader/>
-      {home?<Home staticPage={staticPage}/>:menu?<Landing/>:bakery?<Bakery search={search} staticPage={staticPage} compact={compact}/>:path==="/journal"?<Journal/>:
+      {home?<Home staticPage={staticPage}/>:menu?<Landing/>:bakery?
+        <Bakery search={bakerySearch?.toString()??search} staticPage={staticPage} compact={compact}/>:path==="/journal"?<Journal/>:
         staticPage&&path==="/cart"?<main id="main" />:
         path.startsWith("/menu/")?(staticPage?<main id="main" data-product-slot="true"/>:<ProductRoute slug={path.slice(6)}/>):commerce?
         <div className="v32-commerce-shell" data-visual-route={path}><VisualCommerce key={path} path={path}/></div>:<MissingPage/>}

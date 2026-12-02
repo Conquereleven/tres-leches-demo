@@ -30,6 +30,8 @@
   font-size: .89rem; overflow-wrap: anywhere;
 }
 .rosca-choice-body small { color: #584039; }
+.rosca-choice:has(input:disabled) { cursor: default; }
+.rosca-choice input:disabled + .rosca-choice-body { border-style: dashed; background: #fff7ef; }
 .rosca-choice input:checked + .rosca-choice-body {
   background: #f5dce1; border-color: #712b49; box-shadow: inset 0 0 0 1px #712b49;
 }
