@@ -44,6 +44,7 @@ export function frozenCheckout(order: Order, payment: Payment) {
     requireThat(unitPriceFils !== null, held, 409);
     return {
       sku: product.id,
+      ...(line.rosca ? { rosca: line.rosca } : {}),
       ...(line.color ? { color: line.color } : {}),
       ...(line.cakeMessage ? { cakeMessage: line.cakeMessage } : {}),
       ...(line.packSnapshot ? { packSnapshot: line.packSnapshot } : {}),

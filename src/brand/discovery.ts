@@ -12,7 +12,9 @@ export type DiscoveryProduct = {
 };
 export type RecommendationRule = {
   id: string;
-  whenCategories: string[];
+  whenCategories?: string[];
+  whenFamilies?: string[];
+  whenProducts?: string[];
   targetFamilies: string[];
   priority: number;
 };
@@ -185,6 +187,8 @@ export function recommendations(
     (p) => p.id === contextProductId || p.options.some((o) => inCart.has(o.id)),
   );
   const categories = new Set(contexts.map((p) => p.categoryId));
+  const contextFamilies = new Set(contexts.map(p => p.familyId));
+  const contextIds = new Set(contexts.map(p => p.id));
   const ranked = discoveryProducts(catalog, config, now)
     .filter(
       (h) =>
@@ -198,7 +202,9 @@ export function recommendations(
         ...rules
           .filter(
             (r) =>
-              r.whenCategories.some((c) => categories.has(c)) &&
+              (r.whenCategories?.some(c => categories.has(c)) ||
+               r.whenFamilies?.some(f => contextFamilies.has(f)) ||
+               r.whenProducts?.some(p => contextIds.has(p))) &&
               r.targetFamilies.includes(hit.product.familyId),
           )
           .map((r) => r.priority),
@@ -217,5 +223,5 @@ export function recommendations(
       families.add(hit.product.familyId);
       return [hit];
     })
-    .slice(0, 3);
+    .slice(0, contextFamilies.size > 1 ? 6 : 4);
 }

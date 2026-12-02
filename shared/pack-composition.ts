@@ -1,3 +1,4 @@
+import { roscaModifierSchema, validRoscaModifiers, type RoscaModifiers } from "./rosca";
 import { z } from "zod";
 import { validCakeMessage } from "./cake-personalization";
 import { MAX_PERSONALIZED_PACK_BOXES } from "./commerce-policy";
@@ -95,10 +96,11 @@ export type CommerceLine = {
   composition?: Composition;
   color?: TricolorColor;
   cakeMessage?: string;
+  rosca?: RoscaModifiers;
 };
 /** A canonical, browser-independent identity. Box quantity is deliberately excluded. */
 export function lineKey(
-  l: Pick<CommerceLine, "productId" | "composition" | "color" | "cakeMessage">,
+  l: Pick<CommerceLine, "productId" | "composition" | "color" | "cakeMessage" | "rosca">,
 ) {
   return (
     l.productId +
@@ -108,6 +110,7 @@ export function lineKey(
           .map((c) => `${c.componentSkuId}:${c.units}`)
           .join(",")}`
       : "") +
+    (l.rosca ? `~rosca:${l.rosca.filling ?? ""}:${l.rosca.toppings.join(",")}` : "") +
     (l.cakeMessage ? `~cake:${encodeURIComponent(l.cakeMessage)}` : "")
   );
 }
@@ -121,10 +124,13 @@ export const commerceLineSchema = z
     quantity: itemQuantitySchema,
     composition: compositionSchema.optional(),
     color: z.enum(["red", "white", "green"]).optional(),
+    rosca: roscaModifierSchema.optional(),
     cakeMessage: z.string().trim().min(1).max(30).optional(),
   })
   .strict()
   .superRefine((line, ctx) => {
+    if (!validRoscaModifiers(line.productId, line.rosca))
+      ctx.addIssue({ code: "custom", path: ["rosca"], message: "Invalid Rosca configuration" });
     const maximum = skuQuantityLimit(line.productId);
     if (maximum !== undefined && line.quantity > maximum)
       ctx.addIssue({ code: "custom", path: ["quantity"], message: "Pack quantity exceeds its box limit" });

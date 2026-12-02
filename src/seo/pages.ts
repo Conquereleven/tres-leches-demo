@@ -26,12 +26,12 @@ export const storePages = {
   "/menu": {
     name: "Menu",
     title: `Menu — ${siteName}`,
-    description: `Tres Leches cakes, cake jars, conchas, Pan de Muerto and Mexican bakery from ${business.tradingName} in Dubai. Order online for delivery or pickup.`,
+    description: `Tres Leches cakes, cake jars, conchas, Pan de Muerto and Rosca de Reyes from ${business.tradingName} in Dubai. Order online for delivery or pickup.`,
   },
   "/bakery": {
     name: "Bakery",
     title: `Bakery — ${siteName}`,
-    description: `Explore the traditional Mexican bakery and signature cakes from ${business.tradingName} in Dubai.`,
+    description: `Explore the Bakery, signature cakes and seasonal specialties from ${business.tradingName} in Dubai.`,
   },
   "/journal": {
     name: "The 3L Journal",
@@ -59,7 +59,7 @@ const publicCopy = {
   es: {
     "/": ["Pastelerías 3L Dubái — Tres leches, Ciudad de México desde 1982", "Descubre Pastelerías 3L en Dubái: pasteles de tres leches, postres en frasco y una tradición familiar mexicana que comenzó en 1982."],
     "/menu": ["Menú", "Pasteles de tres leches, postres en frasco, conchas y pan de muerto en Dubái. Haz tu pedido en línea para entrega o recogida."],
-    "/bakery": ["Panadería", "Descubre la panadería mexicana tradicional y los pasteles de Pastelerías 3L en Dubái."],
+    "/bakery": ["Panadería", "Descubre la panadería, los pasteles y las especialidades de temporada de Pastelerías 3L en Dubái."],
     "/journal": ["Rosca de Reyes · Diario de 3L", "Descubre por qué las familias mexicanas comparten la rosca de Reyes el 6 de enero y celebran el Día de la Candelaria."],
     "/how-to-order": ["Cómo hacer un pedido", "Elige tus productos, selecciona entrega o recogida, elige una fecha y un horario y paga en línea de forma segura."],
     "/cart": ["Tu carrito", "Revisa los productos y las cantidades en tu carrito de 3L."],
@@ -69,7 +69,7 @@ const publicCopy = {
   ar: {
     "/": ["Pastelerías 3L دبي — تريس ليتشيس، من مدينة مكسيكو منذ ١٩٨٢", "تعرّفوا على Pastelerías 3L في دبي: كعكات تريس ليتشيس وحلويات في مرطبانات وتقليد عائلي مكسيكي بدأ عام ١٩٨٢."],
     "/menu": ["القائمة", "كعكات تريس ليتشيس وحلويات في مرطبانات وكونتشاس وبان دي مويرتو في دبي. اطلبوا عبر الإنترنت للتوصيل أو الاستلام."],
-    "/bakery": ["المخبوزات", "تعرّفوا على المخبوزات المكسيكية التقليدية وكعكات Pastelerías 3L المميّزة في دبي."],
+    "/bakery": ["المخبوزات", "تعرّفوا على المخبوزات والكعكات المميّزة وأصناف الموسم من Pastelerías 3L في دبي."],
     "/journal": ["روسكا دي رييس · مجلة 3L", "تعرّفوا على سبب تقاسم العائلات المكسيكية خبز روسكا دي رييس في ٦ يناير واحتفالها بعيد الشموع."],
     "/how-to-order": ["كيفية الطلب", "اختاروا المنتجات والتوصيل أو الاستلام، ثم حدّدوا التاريخ والفترة وادفعوا عبر الإنترنت بأمان."],
     "/cart": ["سلة التسوق", "راجعوا المنتجات والكميات في سلة تسوق 3L."],

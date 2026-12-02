@@ -113,6 +113,7 @@ export type Conversation = {
 export type Line = CommerceLine & {
   packSnapshot?: PackSnapshot;
   priceSnapshot?: import("../../shared/pack-pricing").PackPriceSnapshot;
+  roscaSnapshot?: import("../../shared/rosca").RoscaPriceSnapshot;
 };
 export type Quote = {
   zoneId: string | null;

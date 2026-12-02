@@ -138,5 +138,6 @@
   "conversion_option": "Size / option",
   "conversion_chooseOption": "Choose an option",
   "conversion_configure": "Choose options",
-  "conversion_add": "Add"
+  "conversion_add": "Add",
+  "conversion_minimum_quantity": "Minimum quantity"
 }

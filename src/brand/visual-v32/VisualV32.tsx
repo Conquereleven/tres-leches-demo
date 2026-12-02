@@ -1,3 +1,5 @@
+import { RoscaConfigurator } from "./RoscaConfigurator";
+import { roscaVariant } from "../../../shared/rosca";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useMenu, menuProductFamily, type StorefrontProduct } from "../menu";
 import { useCheckoutConfig, useCheckoutNow, useCart, cartCount } from "../cart";
@@ -14,7 +16,8 @@ import { storefrontLabels } from "../../seo/pages";
 import "./visual-v32.css";
 import "./approved-vr008.css";
 
-type Filter = "all" | "cakes" | "bakery" | "mexican" | "panettone" | "special";
+import { catalogueGroups as groups, catalogueGroupFor as categoryFor, catalogueGroupFromQuery, editorialPhotos, type CatalogueGroup as Filter } from "./category-editorial";
+import { selectedProductMedia, MediaPicture } from "../media";
 const origin = typeof location !== "undefined" && location.pathname.startsWith("/visual-v32") ? "/visual-v32" : "";
 const art = "/brand/vr008/";
 const compactCatalog = "(max-width: 1023px)";
@@ -44,7 +47,7 @@ const visualCopy = {
   cakesDesc:["Our signature cakes,", "fine pastries and", "seasonal creations."],
   bakeryDesc:["Artisanal breads,", "classic favorites and", "freshly baked goods."],
   exploreCakes:"EXPLORE CAKES →",exploreBakery:"EXPLORE BAKERY →",
-  catalogEyebrow:"OUR MENU",catalogTitle:"Traditional Mexican Bakery",catalogTag:"CAKES, BREADS & SIGNATURE CREATIONS",
+  catalogEyebrow:"OUR MENU",catalogTitle:"Explore Our Menu",catalogTag:"CAKES, BREADS & SIGNATURE CREATIONS",
   variants:"CHOOSE A VARIANT",price:"PRICE",from:"From ",unavailable:"UNAVAILABLE",
   loading:"Loading available products...",orderingUnavailable:"Online ordering is unavailable.",
   notFound:"No matching products.",retry:"TRY AGAIN",variantUnavailable:"Online ordering is unavailable for this variant.",
@@ -64,7 +67,7 @@ const visualCopy = {
   cakesDesc:["Pasteles de la casa,", "repostería fina y", "creaciones de temporada."],
   bakeryDesc:["Panes artesanales,", "recetas clásicas y", "delicias recién horneadas."],
   exploreCakes:"EXPLORAR PASTELES →",exploreBakery:"EXPLORAR PANADERÍA →",
-  catalogEyebrow:"NUESTRO MENÚ",catalogTitle:"Panadería mexicana tradicional",catalogTag:"PASTELES, PANES Y ESPECIALIDADES",
+  catalogEyebrow:"NUESTRO MENÚ",catalogTitle:"Explora nuestro menú",catalogTag:"PASTELES, PANES Y ESPECIALIDADES",
   variants:"ELIGE UNA VARIANTE",price:"PRECIO",from:"Desde ",unavailable:"NO DISPONIBLE",
   loading:"Cargando productos disponibles...",orderingUnavailable:"Los pedidos en línea no están disponibles.",
   notFound:"No se encontraron productos.",retry:"REINTENTAR",variantUnavailable:"Esta variante no está disponible para pedidos en línea.",
@@ -84,7 +87,7 @@ const visualCopy = {
   cakesDesc:["كعكاتنا المميّزة", "وحلوياتنا الفاخرة", "ووصفات الموسم."],
   bakeryDesc:["خبز حرفي", "ووصفات كلاسيكية", "ومخبوزات طازجة."],
   exploreCakes:"استكشف الكعكات ←",exploreBakery:"استكشف المخبوزات ←",
-  catalogEyebrow:"قائمتنا",catalogTitle:"المخبوزات المكسيكية التقليدية",catalogTag:"كعكات ومعجّنات من وصفاتنا المميّزة",
+  catalogEyebrow:"قائمتنا",catalogTitle:"استكشفوا قائمتنا",catalogTag:"كعكات ومعجّنات من وصفاتنا المميّزة",
   variants:"اختر النوع",price:"السعر",from:"ابتداءً من ",unavailable:"غير متاح",
   loading:"جارٍ تحميل المنتجات المتاحة...",orderingUnavailable:"الطلبات عبر الإنترنت غير متاحة.",
   notFound:"لا توجد منتجات مطابقة.",retry:"حاول مجدداً",variantUnavailable:"هذا الخيار غير متاح للطلب عبر الإنترنت.",
@@ -94,25 +97,11 @@ const visualCopy = {
  }
 } as const;
 
-const groups: {id: Filter; en: string; es: string; ar: string}[] = [
-  {id:"all",en:"All Products",es:"Todos",ar:"الكل"},
-  {id:"cakes",en:"Cakes",es:"Pasteles",ar:"كعكات"},
-  {id:"bakery",en:"Bakery",es:"Panadería",ar:"مخبوزات"},
-  {id:"mexican",en:"Mexican Bakery",es:"Panadería Mexicana",ar:"مخبوزات مكسيكية"},
-  {id:"panettone",en:"Panettone",es:"Panettone",ar:"بانيتوني"},
-  {id:"special",en:"Special Flavors",es:"Sabores Especiales",ar:"نكهات خاصة"},
-];
 // Preserve VR008's opening sequence using published product IDs.
 const catalogHighlights = {
   desktop: ["tres-leches--classic", "pan-de-muerto-traditional--azucar", "orejas", "conchas-traditional--vainilla", "tres-leches-mango--mango", "tres-leches--nutella", "tres-leches--coconut", "panettone-normal"],
   mobile: ["conchas-traditional--vainilla", "pan-de-muerto-traditional--azucar", "orejas", "tres-leches--classic", "tres-leches--coconut", "tres-leches-mango--mango", "tres-leches--nutella", "panettone-normal"],
 };
-const categoryFor=(category:string):Filter=>
-  category==="cakes"||category==="jars"?"cakes":
-  category==="bakery"?"bakery":
-  category==="panettone"?"panettone":
-  category==="pan"||category==="conchas"?"mexican":"special";
-
 const navigationLabels = {
  en: { language: "Language", open: "Open navigation", close: "Close navigation", menu: "Mobile navigation", skip: "Skip to content", categories: "Categories", collections: "Published 3L categories", searchBakery: "Search the bakery", searchMenu: "Search the menu", footer: "V3.2 footer navigation", staff: "Staff Access" },
  es: { language: "Idioma", open: "Abrir navegación", close: "Cerrar navegación", menu: "Navegación móvil", skip: "Saltar al contenido", categories: "Categorías", collections: "Categorías publicadas de 3L", searchBakery: "Buscar en la panadería", searchMenu: "Buscar en el menú", footer: "Navegación al pie de página", staff: "Acceso para el personal" },
@@ -312,9 +301,13 @@ function Landing(){
       </article>
       <article className="menu-category category-bakery">
         <div className="category-copy"><p>{t.bakeryTag}</p><h2>{t.bakery}</h2><span className="gold-rule" aria-hidden="true"/>
-          <i>{t.bakeryDesc.map(line=><span key={line}>{line}</span>)}</i><a href={origin+"/bakery?category=mexican"}>{t.exploreBakery.replace(/ [→←]$/,"")} <Icon name="arrow"/></a></div>
+          <i>{t.bakeryDesc.map(line=><span key={line}>{line}</span>)}</i><a href={origin+"/bakery?category=bakery"}>{t.exploreBakery.replace(/ [→←]$/,"")} <Icon name="arrow"/></a></div>
       </article>
     </section>
+    <nav className="v32-menu-collections" aria-label={navigationLabels[language].categories}>
+      {groups.filter(group=>["cakes-older-options","rosca-de-reyes"].includes(group.id)).map(group=>
+        <a className="glass" key={group.id} href={`${origin}/bakery?category=${group.id}&lang=${language}`}>{group[language]}</a>)}
+    </nav>
   </main>;
 }
 function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boolean;compact:boolean}){
@@ -326,8 +319,7 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
   const [urlSearch,setUrlSearch]=useState(search);
   const params=new URLSearchParams(urlSearch);
   const raw=params.get("category")??"all";
-  const filter:Filter=groups.some(g=>g.id===raw)?raw as Filter:
-    raw==="pan"||raw==="conchas"?"mexican":"all";
+  const filter=catalogueGroupFromQuery(raw);
   const subcategory=params.get("subcategory")??(raw==="pan"||raw==="conchas"?raw:null);
   const [query,setQuery]=useState(params.get("q")??"");
   const [selected,setSelected]=useState<string|null>(null);
@@ -363,12 +355,13 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
     const family = menuProductFamily(menu,product);
     const options = purchasableOptions(family,menu.status,config,now);
     if (family.category === "pan" && !options.length) return [];
-    return [{product, family, price: options.length ? Math.min(...options.map(o=>o.priceFils)) : null}];
+    return [{product, family, options, price: options.length ? Math.min(...options.map(o=>o.priceFils)) : null}];
   }) : [];
   const categoriesWithProducts = new Set(catalog.map(item=>item.family.category));
   const collections = filter==="all" ? [] : menu.categories.filter(c=>
-    categoryFor(c.id)===filter && categoriesWithProducts.has(c.id));
+    catalog.some(({product,family})=>family.category===c.id && categoryFor(family.category,product.id)===filter));
   const categoryName=(id:string,name:string)=>{
+    if(id==="bakery")return {en:"Breads & pastries",es:"Panes y repostería",ar:"خبز ومعجّنات"}[language];
     const item=published.status==="live"?published.catalog.categories.find(c=>c.id===id):undefined;
     const knownArabic:Record<string,string>={
       cakes:"الكعكات", jars:"كعكات في أكواب", bakery:"المخبوزات",
@@ -380,11 +373,11 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
   };
   const q=query.trim().toLocaleLowerCase(language);
   const matching=catalog.filter(({product,family,price})=>
-    (filter==="all"||categoryFor(family.category)===filter)&&
+    (filter==="all"||categoryFor(family.category,product.id)===filter)&&
     (!subcategory||family.category===subcategory)&&
     (!q||((price!==null||family.category==="panettone")&&[product.title, productTitle(product,language,published,text), product.description??"", productDescription(product,language,published)??"", product.variant,
       ...menu.categories.filter(c=>c.id===family.category).flatMap(c=>[c.name,categoryName(c.id,c.name)]),
-      ...groups.filter(g=>g.id===categoryFor(family.category)).flatMap(g=>[g.en,g.es,g.ar]),
+      ...groups.filter(g=>g.id===categoryFor(family.category,product.id)).flatMap(g=>[g.en,g.es,g.ar]),
     ].some(value=>value.toLocaleLowerCase(language).includes(q)))));
   const highlights = compact ? catalogHighlights.mobile : catalogHighlights.desktop;
   const items = filter === "all" && !subcategory && !q
@@ -393,7 +386,11 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
         ...matching.filter(({ product }) => !highlights.includes(product.id)),
       ]
     : matching;
-  const active=items.find(({product,price})=>product.id===selected&&price!==null)?.product;
+  const groupName=groups.find(group=>group.id===filter)?.[language];
+  const roscaOptions=new Set(catalog.flatMap(it=>it.options.filter(option=>roscaVariant(option.id)).map(option=>option.id)));
+  const showRosca=filter==="rosca-de-reyes"&&!q&&!subcategory;
+  const visibleItems=showRosca?items.filter(item=>!item.family.options.some(option=>roscaVariant(option.id))):items;
+  const active=visibleItems.find(({product,price})=>product.id===selected&&price!==null)?.product;
   const ui=navigationLabels[language];
   const filters=<div id="catalog-categories" className="filters" role="group" aria-label={ui.categories} hidden={compact&&!filtersOpen}>
     {groups.filter(g=>g.id!=="panettone"||categoriesWithProducts.has("panettone")).map(g=><button key={g.id} type="button"
@@ -408,11 +405,14 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
     {staticPage?<noscript><p className="v32-message">{storefrontLabels[language].productOptions} <a href={language==="en"?"/contact":`/contact?lang=${language}`}>{visualNav[language].contact}</a></p></noscript>:
       !available?<div className="v32-message" role="status"><p>{waiting?t.loading:t.orderingUnavailable}</p>
         <button type="button" onClick={retry}>{t.retry}</button></div>:
-      !items.length?<p className="no-results v32-search-empty" role="status">{t.notFound}</p>:
+      !visibleItems.length&&!(showRosca&&roscaOptions.size)?<p className="no-results v32-search-empty" role="status">{t.notFound}</p>:
       <div className={"product-grid structural-grid"+(compact?" vr007-grid":"")} data-grid-columns={compact?undefined:"4"}>
-        {items.map(({product,family,price})=><ApprovedProductCard key={product.id} product={product}
+        {visibleItems.map(({product,family,price})=><ApprovedProductCard key={product.id} product={product}
           familyId={family.id} variant={product.variant} price={price}
-          detailsHref={family.category==="panettone"&&price===null ? origin+"/menu/"+product.slug+(language==="en"?"":`?lang=${language}`) : undefined}
+          detailsHref={family.options.some(option=>roscaVariant(option.id))
+            ? `${origin}/bakery?category=rosca-de-reyes&lang=${language}`
+            : family.category==="panettone"&&price===null
+              ? origin+"/menu/"+product.slug+(language==="en"?"":`?lang=${language}`) : undefined}
           active={active?.id===product.id} onSelect={element=>{
             trigger.current=element;setAddedMessage("");setSelected(product.id);
           }}>
@@ -423,8 +423,8 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
   return <main className="catalog-main" id="main">
     <div className="catalog-intro">
       <p className="kicker">{t.catalogEyebrow}</p>
-      <h1>{compact&&language==="es"?"Panadería Mexicana":t.catalogTitle}</h1>
-      <p className="subheading">{compact&&language==="es"?"Tradición que sabe a casa":t.catalogTag}</p>
+      <h1>{filter==="all"?t.catalogTitle:groupName}</h1>
+      <p className="subheading">{t.catalogTag}</p>
       {compact?<div className="catalog-toolbar glass">{searchForm}
         <button type="button" className="category-trigger" aria-expanded={filtersOpen} aria-controls="catalog-categories"
           onClick={()=>setFiltersOpen(open=>!open)} onKeyDown={e=>{if(e.key==="Escape")setFiltersOpen(false);}}>
@@ -439,9 +439,29 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
         className={subcategory===cat.id?"v32-subcategory-active":""} aria-pressed={subcategory===cat.id}
         onClick={()=>navigateFilters(filter,cat.id)}>{categoryName(cat.id,cat.name)}</button>)}
     </div>}
+    {filter!=="all"&&<CategoryEditorial filter={filter} products={catalog.filter(({product,family})=>
+      categoryFor(family.category,product.id)===filter).map(({product})=>product)}/>}
+    {showRosca&&available&&config&&<RoscaConfigurator config={config} available={roscaOptions}/>}
     {products}
     <p className="v32-cart-status" role="status" aria-live="polite">{addedMessage}</p>
   </main>;
+}
+
+function CategoryEditorial({filter,products}:{filter:Exclude<Filter,"all">;products:StorefrontProduct[]}) {
+  const photos=editorialPhotos[filter];
+  const seen=new Set<string>();
+  const assets=photos.length?[]:products.flatMap(product=>{
+    const asset=selectedProductMedia(product.id,product.familyId,product.variant);
+    if(!asset||seen.has(asset.sourceId))return [];
+    seen.add(asset.sourceId);
+    return [asset];
+  }).slice(0,3);
+  if(!photos.length&&!assets.length)return null;
+  return <div className="v32-category-editorial" data-editorial-category={filter} aria-hidden="true">
+    {photos.map(photo=><img key={photo.src} {...photo} alt="" loading="lazy" decoding="async"/>)}
+    {assets.map(asset=><MediaPicture key={asset.sourceId} asset={asset} alt=""
+      sizes="(max-width: 600px) 48vw, 420px" className="v32-editorial-image"/>)}
+  </div>;
 }
 
 function MissingPage(){
@@ -469,6 +489,8 @@ function ProductRoute({slug}:{slug:string}){
   const family=menuProductFamily(menu,product);
   const options=purchasableOptions(family,menu.status,config,now);
   if(family.category==="pan"&&!options.length)return <MissingPage/>;
+  if(config&&family.options.some(option=>roscaVariant(option.id)))return <Bakery
+    search="?category=rosca-de-reyes" compact={false}/>;
   return <ProductDetail key={product.id} product={product} family={family}
     price={options.length?Math.min(...options.map(option=>option.priceFils)):null}/>;
 }

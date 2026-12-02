@@ -117,7 +117,7 @@ export async function submitEmbeddedPayment(
   // still equal the payment created at checkout, or nothing is charged.
   const quote = quoteWebCheckout(service, {
     lines: order.lines.map(
-      ({ packSnapshot: _snapshot, priceSnapshot: _price, ...line }) => line,
+      ({ packSnapshot: _snapshot, priceSnapshot: _price, roscaSnapshot: _rosca, ...line }) => line,
     ),
     zoneId: order.manualZoneId,
   });

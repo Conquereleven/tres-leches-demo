@@ -50,6 +50,7 @@ function publishedProductMedia(
   productId: string | undefined,
   family: string,
   variant: string,
+  sku?: string,
 ): MediaAsset[] | null {
   const state = liveState();
   if (state.status === "bundled") return null;
@@ -57,7 +58,8 @@ function publishedProductMedia(
   const { catalog } = state;
   const product = catalog.products.find((p) => p.id === productId);
   if (!product) return [];
-  return [...product.media]
+  const links = sku ? product.options.find(option => option.id === sku)?.media ?? [] : product.media;
+  return [...links]
     .sort(
       (a, b) =>
         Number(b.role === "primary") - Number(a.role === "primary") ||
@@ -109,6 +111,20 @@ export function selectedProductMedia(
   )
     return undefined;
   return authoredProductMedia(productId, family, variant, size);
+}
+/** Option photography must be attached to the exact published SKU. */
+export function selectedOptionMedia(
+  productId: string,
+  family: string,
+  variant: string,
+  sku: string,
+  size?: string,
+): MediaAsset | undefined {
+  const published = publishedProductMedia(productId, family, variant, sku);
+  if (published !== null) return published[0];
+  if (!size) return undefined;
+  return approvedMedia.find(asset =>
+    asset.family === family && asset.variant === variant && asset.size === size);
 }
 /** Further photographs of a product: published ones when replaced, else the authored gallery. */
 export function productGalleryMedia(

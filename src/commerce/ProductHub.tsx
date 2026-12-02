@@ -814,7 +814,7 @@ function Editor({
     if (!d.familyId) list.push(t("Choose a family"));
     if (d.commercialState === "published" && !d.slug)
       list.push(t("A published product needs a slug"));
-    if (!d.variants.length) list.push(t("Add at least one variant"));
+    if (!d.variants.length && d.commercialState !== "draft") list.push(t("Add at least one variant"));
     const seen = new Set<string>();
     d.variants.forEach((v, i) => {
       const label = v.skuId || `#${i + 1}`;

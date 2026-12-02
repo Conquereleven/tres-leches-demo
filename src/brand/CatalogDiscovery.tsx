@@ -251,7 +251,7 @@ export function ComplementarySuggestions({
         </p>
       )}
       <h2 id={id}>{copy("anythingElse")}</h2>
-      <nav className="b-complementary-nav" aria-label={copy("nextSteps")}>
+      {afterAdd && <nav className="b-complementary-nav" aria-label={copy("nextSteps")}>
         <a ref={viewCart} className="b-button" href={`/cart?lang=${language}`}>
           {copy("viewCart")}
         </a>
@@ -262,7 +262,7 @@ export function ComplementarySuggestions({
         >
           {copy("continue")}
         </button>
-      </nav>
+      </nav>}
       {!online && <p role="status">{copy("offline")}</p>}
       <div className="b-complementary-grid">
         {hits.map((hit) => (
@@ -304,6 +304,9 @@ function Recommendation({
       .id;
   // Minimum-quantity SKUs (TPL-21) open the product page, where the 6-piece
   // selector and notice live, instead of a one-tap add.
+  const minimum = option ? minimumOrderQuantity(option.id) : Math.min(...hit.options.map(o => minimumOrderQuantity(o.id)));
+  const minLabel = copy("minimum_quantity");
+  const detailHref = `/menu/${encodeURIComponent(hit.product.slug)}?sku=${encodeURIComponent(detailSku)}&lang=${language}`;
   const builder =
     !!option &&
     (!!packSpec(option.id) ||
@@ -315,7 +318,7 @@ function Recommendation({
       <div>
         <a
           className="b-recommendation-name"
-          href={`/menu?product=${encodeURIComponent(hit.product.slug)}&sku=${encodeURIComponent(detailSku)}&lang=${language}`}
+          href={detailHref}
         >
           <CustomerCopy>
             {hit.product.content.en.name ?? hit.product.id}
@@ -325,6 +328,7 @@ function Recommendation({
           {!option && copy("from")}{" "}
           {localizedMoney(option?.priceFils ?? hit.priceFils, language)}
         </p>
+        <p>{minLabel} · {new Intl.NumberFormat(language).format(minimum)}</p>
         {hit.options.length > 1 && (
           <>
             <label htmlFor={id}>{copy("option")}</label>
@@ -336,7 +340,7 @@ function Recommendation({
               <option value="">{copy("chooseOption")}</option>
               {hit.options.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {text(o.name)} · {localizedMoney(o.priceFils, language)}
+                  {o.content[language]?.name ?? text(o.name)} · {localizedMoney(o.priceFils, language)}
                 </option>
               ))}
             </select>
@@ -345,7 +349,7 @@ function Recommendation({
         {builder ? (
           <a
             className="b-link"
-            href={`/menu?product=${encodeURIComponent(hit.product.slug)}&sku=${encodeURIComponent(detailSku)}&lang=${language}`}
+            href={detailHref}
           >
             {copy("configure")}
           </a>

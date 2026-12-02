@@ -138,5 +138,6 @@
   "conversion_option": "Tamaño / opción",
   "conversion_chooseOption": "Elige una opción",
   "conversion_configure": "Elegir opciones",
-  "conversion_add": "Añadir"
+  "conversion_add": "Añadir",
+  "conversion_minimum_quantity": "Cantidad mínima"
 }

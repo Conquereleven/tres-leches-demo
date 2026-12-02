@@ -1,3 +1,5 @@
+import { roscaSelectionText } from "../../../shared/rosca";
+import { ComplementarySuggestions } from "../CatalogDiscovery";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { belowMinimumLines, cart, cartCount, cartQuantityBounds, cartSubtotalFils, displayLinePrice, minQty, useCart, useCheckoutConfig, type CartLine, type CheckoutConfig } from "../cart";
 import { QuantityInput } from "../QuantityInput";
@@ -152,10 +154,10 @@ export function VisualCart(){
  {loading?<p role="status">{text("Loading…")}</p>:!config?<div role="alert">{t.notReady}<button onClick={retry}>{t.retry}</button></div>:
  !lines.length?<Empty message={t.empty}/>:<div className="v32-new-layout">
  <Panel title={t.cart}><ul className="v32-new-cart-items">{lines.map(l=>{const p=withdrawnConchaSku(l.productId)?undefined:config.products.find(x=>x.id===l.productId);return <li key={lineKey(l)} className="v32-new-cart-row">
-  <div><h3>{p?name(p.id,p.name):l.productId}</h3>{p&&tricolorSpec(l.productId)?.kind==="single"?<V32TricolorEditor line={l}/>:l.color&&<p>{tricolorCopy[language][l.color]}</p>}{l.cakeMessage&&<p data-cart-cake-message>{{en:"Cake inscription",es:"Inscripción",ar:"الكتابة على الكعكة"}[language]}: {l.cakeMessage}</p>}{l.composition?.map(c=><small key={c.componentSkuId}>{componentName(c.componentSkuId,language)} × {c.units} </small>)}{p&&config.personalizedPacks?.enabled&&packSpec(l.productId)&&<V32PackEditor line={l} config={config}/>}
+  <div><h3>{p?name(p.id,p.name):l.productId}</h3>{p&&tricolorSpec(l.productId)?.kind==="single"?<V32TricolorEditor line={l}/>:l.color&&<p>{tricolorCopy[language][l.color]}</p>}{l.rosca&&roscaSelectionText(l.rosca,language)&&<p data-cart-rosca>{roscaSelectionText(l.rosca,language)}</p>}{l.cakeMessage&&<p data-cart-cake-message>{{en:"Cake inscription",es:"Inscripción",ar:"الكتابة على الكعكة"}[language]}: {l.cakeMessage}</p>}{l.composition?.map(c=><small key={c.componentSkuId}>{componentName(c.componentSkuId,language)} × {c.units} </small>)}{p&&config.personalizedPacks?.enabled&&packSpec(l.productId)&&<V32PackEditor line={l} config={config}/>}
   <p>{p?money(displayLinePrice(l,p.priceFils,config.packPricing))+{en:" each",es:" por unidad",ar:" للقطعة"}[language]:text("This item is no longer available.")}</p></div>
   <div className="v32-new-cart-controls">{p&&<V32CartQuantity line={l} lines={lines} label={t.quantity} minimumTotal={minimum=>money(displayLinePrice(l,p.priceFils,config.packPricing)*minimum)} onValidityChange={reportQuantity}/>}<button type="button" onClick={()=>cart.remove(lineKey(l))}>{t.remove}</button></div></li>})}</ul>
- <a className="v32-new-action v32-new-action-secondary" href={suffix("/bakery")}>{t.continue}</a></Panel>
+ <a className="v32-new-action v32-new-action-secondary" href={suffix("/bakery")}>{t.continue}</a><ComplementarySuggestions /></Panel>
  <div><Summary config={config}/>{needsReview&&<p role="alert">{text("This item is no longer available.")}</p>}<a className="v32-new-action" aria-disabled={needsReview||belowMinimum||invalidEdits.size>0 ? true : undefined} href={needsReview||belowMinimum||invalidEdits.size ? undefined : suffix("/checkout")}>{t.checkout} <span aria-hidden>{language==="ar"?"←":"→"}</span></a></div></div>}
  </main>;
 }

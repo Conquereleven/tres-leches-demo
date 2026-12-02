@@ -138,5 +138,6 @@
   "conversion_option": "الحجم / الخيار",
   "conversion_chooseOption": "اختر خياراً",
   "conversion_configure": "اختر الخيارات",
-  "conversion_add": "إضافة"
+  "conversion_add": "إضافة",
+  "conversion_minimum_quantity": "الحد الأدنى للكمية"
 }
