@@ -25,28 +25,11 @@ export function catalogueGroupFromQuery(value: string): CatalogueGroup {
   return catalogueGroups.find(group => group.id === value)?.id ?? "all";
 }
 
-const bakery = "/brand/approved/3l-media-002/bakery-0-m002-002";
-const pan = "/brand/rt013/rt013-pan-editorial-82";
-const classic = "/brand/approved/tres-leches-classic";
-const mango = "/brand/approved/tres-leches-mango-mango";
-
-type EditorialPhoto = { src: string; srcSet: string; sizes: string };
-const pairingSizes = "(max-width: 600px) 47vw, (max-width: 1150px) 50vw, 550px";
-const pairing = (src: string, small: number, large: number, extension: string): EditorialPhoto => ({
-  src: `${src}-${large}.${extension}`,
-  srcSet: `${src}-${small}.${extension} ${small}w, ${src}-${large}.${extension} ${large}w`,
-  sizes: pairingSizes,
-});
-
-export const editorialPhotos: Record<Exclude<CatalogueGroup, "all">, readonly EditorialPhoto[]> = {
-  bakery: [pairing(bakery, 640, 960, "avif"), pairing(pan, 480, 960, "webp")],
-  cakes: [pairing(classic, 320, 960, "webp"), pairing(mango, 320, 960, "webp")],
-  panettone: [],
-  special: [],
-  "cakes-older-options": [],
-  "rosca-de-reyes": [{
-    src: "/brand/editorial/rosca-de-reyes.jpg",
-    srcSet: "/brand/editorial/rosca-de-reyes-480.jpg 480w, /brand/editorial/rosca-de-reyes.jpg 800w",
-    sizes: "(max-width: 1150px) 94vw, 1100px",
-  }],
-};
+export function editorialPhoto(group: Exclude<CatalogueGroup, "all">) {
+  const base = `/brand/editorial/sprint-01-1/${group}`;
+  return {
+    src: `${base}-1280.jpg`,
+    srcSet: `${base}-640.jpg 640w, ${base}-1280.jpg 1280w`,
+    sizes: "(max-width: 600px) 94vw, (max-width: 1160px) 96vw, 1100px",
+  };
+}

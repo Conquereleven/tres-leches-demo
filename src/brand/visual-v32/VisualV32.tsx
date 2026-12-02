@@ -16,8 +16,7 @@ import { storefrontLabels } from "../../seo/pages";
 import "./visual-v32.css";
 import "./approved-vr008.css";
 
-import { catalogueGroups as groups, catalogueGroupFor as categoryFor, catalogueGroupFromQuery, editorialPhotos, type CatalogueGroup as Filter } from "./category-editorial";
-import { selectedProductMedia, MediaPicture } from "../media";
+import { catalogueGroups as groups, catalogueGroupFor as categoryFor, catalogueGroupFromQuery, editorialPhoto, type CatalogueGroup as Filter } from "./category-editorial";
 const origin = typeof location !== "undefined" && location.pathname.startsWith("/visual-v32") ? "/visual-v32" : "";
 const art = "/brand/vr008/";
 const compactCatalog = "(max-width: 1023px)";
@@ -304,10 +303,6 @@ function Landing(){
           <i>{t.bakeryDesc.map(line=><span key={line}>{line}</span>)}</i><a href={`${origin}/bakery?category=bakery&lang=${language}`}>{t.exploreBakery.replace(/ [→←]$/,"")} <Icon name="arrow"/></a></div>
       </article>
     </section>
-    <nav className="v32-menu-collections" aria-label={navigationLabels[language].categories}>
-      {groups.filter(group=>["cakes-older-options","rosca-de-reyes"].includes(group.id)).map(group=>
-        <a className="glass" key={group.id} href={`${origin}/bakery?category=${group.id}&lang=${language}`}>{group[language]}</a>)}
-    </nav>
   </main>;
 }
 function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boolean;compact:boolean}){
@@ -390,7 +385,8 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
   const roscaOptions=new Set(catalog.filter(it=>it.family.category==="rosca-de-reyes")
     .flatMap(it=>it.options.filter(option=>roscaVariant(option.id)).map(option=>option.id)));
   const showRosca=filter==="rosca-de-reyes"&&!q&&!subcategory;
-  const visibleItems=showRosca?items.filter(item=>!item.family.options.some(option=>roscaVariant(option.id))):items;
+  const hotOptions=catalog.find(item=>item.product.id==="hot-chocolate")?.options.map(option=>option.id)??[];
+  const visibleItems=showRosca?items.filter(item=>item.product.id!=="hot-chocolate"&&!item.family.options.some(option=>roscaVariant(option.id))):items;
   const active=visibleItems.find(({product,price})=>product.id===selected&&price!==null)?.product;
   const ui=navigationLabels[language];
   const filters=<div id="catalog-categories" className="filters" role="group" aria-label={ui.categories} hidden={compact&&!filtersOpen}>
@@ -406,7 +402,7 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
     {staticPage?<noscript><p className="v32-message">{storefrontLabels[language].productOptions} <a href={language==="en"?"/contact":`/contact?lang=${language}`}>{visualNav[language].contact}</a></p></noscript>:
       !available?<div className="v32-message" role="status"><p>{waiting?t.loading:t.orderingUnavailable}</p>
         <button type="button" onClick={retry}>{t.retry}</button></div>:
-      !visibleItems.length&&!(showRosca&&roscaOptions.size)?<p className="no-results v32-search-empty" role="status">{t.notFound}</p>:
+      !visibleItems.length&&!(showRosca&&(roscaOptions.size||hotOptions.length))?<p className="no-results v32-search-empty" role="status">{t.notFound}</p>:
       <div className={"product-grid structural-grid"+(compact?" vr007-grid":"")} data-grid-columns={compact?undefined:"4"}>
         {visibleItems.map(({product,family,price})=><ApprovedProductCard key={product.id} product={product}
           familyId={family.id} variant={product.variant} price={price}
@@ -440,29 +436,13 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
         className={subcategory===cat.id?"v32-subcategory-active":""} aria-pressed={subcategory===cat.id}
         onClick={()=>navigateFilters(filter,cat.id)}>{categoryName(cat.id,cat.name)}</button>)}
     </div>}
-    {filter!=="all"&&<CategoryEditorial filter={filter} products={catalog.filter(({product,family})=>
-      categoryFor(family.category,product.id)===filter).map(({product})=>product)}/>}
-    {showRosca&&available&&config&&<RoscaConfigurator config={config} available={roscaOptions}/>}
+    {filter!=="all"&&<div className="v32-category-editorial" data-editorial-category={filter} aria-hidden="true">
+      <img key={filter} {...editorialPhoto(filter)} alt="" decoding="async"/>
+    </div>}
+    {showRosca&&available&&config&&<RoscaConfigurator config={config} available={roscaOptions} hotOptions={hotOptions}/>}
     {products}
     <p className="v32-cart-status" role="status" aria-live="polite">{addedMessage}</p>
   </main>;
-}
-
-function CategoryEditorial({filter,products}:{filter:Exclude<Filter,"all">;products:StorefrontProduct[]}) {
-  const photos=editorialPhotos[filter];
-  const seen=new Set<string>();
-  const assets=photos.length?[]:products.flatMap(product=>{
-    const asset=selectedProductMedia(product.id,product.familyId,product.variant);
-    if(!asset||seen.has(asset.sourceId))return [];
-    seen.add(asset.sourceId);
-    return [asset];
-  }).slice(0,3);
-  if(!photos.length&&!assets.length)return null;
-  return <div className="v32-category-editorial" data-editorial-category={filter} aria-hidden="true">
-    {photos.map(photo=><img key={photo.src} {...photo} alt="" loading="lazy" decoding="async"/>)}
-    {assets.map(asset=><MediaPicture key={asset.sourceId} asset={asset} alt=""
-      sizes="(max-width: 600px) 48vw, 420px" className="v32-editorial-image"/>)}
-  </div>;
 }
 
 function MissingPage(){
