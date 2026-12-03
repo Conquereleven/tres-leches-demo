@@ -139,5 +139,9 @@
   "conversion_chooseOption": "اختر خياراً",
   "conversion_configure": "اختر الخيارات",
   "conversion_add": "إضافة",
-  "conversion_minimum_quantity": "الحد الأدنى للكمية"
+  "conversion_minimum_quantity": "الحد الأدنى للكمية",
+  "allergens_title": "معلومات مسببات الحساسية",
+  "allergens_contains": "يحتوي على",
+  "allergens_pending": "اختر الحشوة لاستكمال معلومات مسببات الحساسية.",
+  "allergens_precaution": "تفيد 3L بأنها تفصل المنتجات الجاهزة عن منطقة الإنتاج كإجراء وقائي. لا يمكن استبعاد التلامس العرضي مع مسببات الحساسية. إذا كنت تعاني من حساسية، تواصل مع فريقنا قبل الطلب."
 }

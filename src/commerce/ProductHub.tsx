@@ -1,3 +1,4 @@
+import { ROSCA_ACTIVATION_REVISION, roscaActivationPlan } from "../../shared/rosca-activation";
 import { fillings, roscaNames, roscaToppingFils, toppings } from "../../shared/rosca";
 import { productListingSizes } from "./product-hub-presentation";
 import { prepareHubUpload, validateHubUpload } from "./product-hub-upload";
@@ -173,6 +174,25 @@ export function ProductHub({ actor }: { actor: Actor }) {
       setBusy(false);
     }
   };
+  const prepareRosca = async () => {
+    if (!data?.available || busy) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const plan = roscaActivationPlan(data);
+      for (const command of plan) {
+        await api("product-hub/commands", command, crypto.randomUUID());
+        const current = await api<View>("product-hub");
+        setData(current);
+        if (!current.available || current.version !== command.expectedVersion + 1 || current.published.id !== data.published.id)
+          throw Error("Product Hub changed during preparation. Review the draft before continuing.");
+      }
+      setTab("review");
+      setNotice("Rosca offers prepared in the private draft. Review all changes before publication.");
+    } catch (e) {
+      setError((e as Error).message);
+      await load();
+    } finally { setBusy(false); }
+  };
   if (restricted)
     return (
       <section className="ops-panel" role="status">
@@ -235,6 +255,11 @@ export function ProductHub({ actor }: { actor: Actor }) {
           </p>
         </div>
         <div className="ph-status-actions">
+          {data.permissions.canPublish && !editing && !data.draft && data.published.id === ROSCA_ACTIVATION_REVISION && (
+            <button type="button" disabled={busy} onClick={() => void prepareRosca()}>
+              {t("Prepare approved Rosca offers")}
+            </button>
+          )}
           {canEdit && !editing && (
             <button
               className="primary"

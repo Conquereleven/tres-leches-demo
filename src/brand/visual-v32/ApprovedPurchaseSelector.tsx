@@ -1,4 +1,5 @@
 /* Commercial purchase state with the approved VR008 contextual presentation. */
+import { AllergenDisclosure } from "../AllergenDisclosure";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useMenu, menuProductFamily, type MenuOption, type StorefrontProduct } from "../menu";
 import { useCheckoutConfig, useCheckoutNow, useCart, cart, displayLinePrice, minQty, skuQuantityLimit } from "../cart";
@@ -417,6 +418,7 @@ export function ApprovedPurchasePopup({product,anchor,onClose,onAdded,showGaller
     </label>}
     {noteTooLong&&<p role="alert" className="ref32-note-warning">{t.noteHold}</p>}
     {!packValid&&<p role="alert" className="ref32-note-warning">{t.notReady}</p>}
+    <AllergenDisclosure sku={productId} />
     <div className="ref32-price-quantity config-bottom">
      <div className="ref32-price config-price"><span>{t.price}</span><strong><bdi>{amount}</bdi></strong></div>
      <div className="qty-block"><span>{selected&&selected.pieces>1?t.boxes:t.quantity}</span>{quantityControls}</div>

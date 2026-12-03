@@ -1,0 +1,7 @@
+.b-allergen-disclosure {
+  margin-block: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.b-allergen-disclosure p { margin-block: 0.35rem; font-size: inherit; line-height: inherit; }

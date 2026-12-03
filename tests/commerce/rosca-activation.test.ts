@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { test } from "node:test";
+import { integratedFixture } from "../fixtures/rt01-integrated-server";
+import { Store } from "../../server/db/store";
+import { rebaseFoundation } from "../../server/catalog/contract";
+import { hubCommand, hubView } from "../../server/catalog/product-hub";
+import { storefrontCatalog } from "../../server/catalog/storefront-api";
+import { roscaActivationPlan, ROSCA_ACTIVATION_REVISION } from "../../shared/rosca-activation";
+
+const admin = { id: "fixture-admin", role: "admin" as const };
+const flags = { enabled: true, publishEnabled: true, publishBlocked: null };
+test("TPL-23 preparation uses current records, preserves Classic and warnings, and only changes a private draft", () => {
+  const { initial } = integratedFixture();
+  initial.catalog!.find(p => p.id === "rosca-de-reyes-mono-portion")!.priceFils = 2200;
+  const originalRosca = initial.catalogFoundation!.products.find(p => p.id === "rosca-de-reyes")!;
+  originalRosca.description = "Synthetic existing supplier warning: may contain sesame";
+  rebaseFoundation(initial, new Date().toISOString());
+  const store = new Store(":memory:", "test", initial);
+  const view = () => { const v = hubView(store.read(), admin, flags); assert.ok(v.available); return v; };
+  try {
+    const baseline = structuredClone(store.read());
+    const before = storefrontCatalog(baseline);
+    const hub = view();
+    const plan = roscaActivationPlan(hub, hub.published.id);
+    assert.ok(!plan.some(c => c.type === "publish" || c.type === "discardDraft"));
+    for (const command of plan) hubCommand(store, admin, randomUUID(), command, flags);
+    assert.deepEqual(storefrontCatalog(store.read()), before);
+    const draft = view();
+    assert.ok(draft.draft);
+    assert.throws(() => roscaActivationPlan(draft, hub.published.id), /existing draft/);
+    const original = hub.products.find(p => p.id === "rosca-de-reyes")!;
+    const changed = draft.products.find(p => p.id === original.id)!;
+    assert.equal(changed.description, original.description);
+    assert.deepEqual(changed.media, original.media);
+    assert.deepEqual(changed.translations, original.translations);
+    for (const v of original.variants) assert.deepEqual(changed.variants.find(x => x.skuId === v.skuId), v);
+    assert.equal(changed.variants.length, original.variants.length + 7);
+    assert.ok(!changed.variants.some(v => v.skuId === "rosca-de-reyes-blackberry-mono-portion"));
+    assert.deepEqual(draft.products.filter(p => !["rosca-de-reyes", "hot-chocolate"].includes(p.id)), hub.products.filter(p => p.id !== "rosca-de-reyes"));
+    assert.equal(draft.products.find(p => p.id === "hot-chocolate")!.variants.length, 2);
+    hubCommand(store, admin, randomUUID(), { type: "publish", expectedVersion: draft.version, expectedPublishedRevision: hub.published.id }, flags);
+    assert.equal(storefrontCatalog(store.read()).products.find(p => p.id === "rosca-de-reyes")!.options.length, 11);
+    assert.deepEqual(store.read().orders, baseline.orders);
+    assert.deepEqual(store.read().payments, baseline.payments);
+    assert.deepEqual(store.read().conversations, baseline.conversations);
+    assert.ok(view().history.some(h => h.action === "publish"));
+    assert.throws(() => roscaActivationPlan(hub), /current revision/);
+    assert.throws(() => roscaActivationPlan({ ...hub, permissions: { canEdit: true, canPublish: false } }, hub.published.id), /administrator/);
+    const altered = structuredClone(hub);
+    altered.products.find(p => p.id === "rosca-de-reyes")!.variants[0]!.priceFils++;
+    assert.throws(() => roscaActivationPlan(altered, altered.published.id), /Classic/);
+    assert.match(ROSCA_ACTIVATION_REVISION, /^catalog-v1-[a-f0-9]{64}$/);
+  } finally { store.close(); }
+});

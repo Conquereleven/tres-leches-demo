@@ -1,3 +1,5 @@
+import { selectionAllergens } from "../../shared/rosca-allergens";
+import { AllergenDisclosure } from "./AllergenDisclosure";
 import { withdrawnConchaSku } from "../../shared/storefront-visibility";
 import {
   savedCheckout,
@@ -682,6 +684,15 @@ function OrderSummary({
         />
         {children}
       </div>
+      {lines.map(l => {
+        const p = config.products.find(item => item.id === l.productId);
+        if (!p || !selectionAllergens(l.productId, l.rosca)) return null;
+        return <div key={lineKey(l)} data-checkout-allergen-item>
+          <strong><CustomerCopy>{p.name}</CustomerCopy></strong>
+          <CompositionDetails line={l} />
+          <AllergenDisclosure sku={l.productId} modifiers={l.rosca} />
+        </div>;
+      })}
     </aside>
   );
 }
@@ -755,6 +766,7 @@ export function AddToCart({
   const tricolor = tricolorSpec(productId);
   return (
     <div className="b-add-to-cart">
+      <AllergenDisclosure sku={productId} />
       {tricolor?.kind === "single" && (
         <label className="b-menu-selectors">
           {tricolorCopy[language].color}
@@ -986,6 +998,7 @@ function CartItems({
                 <CustomerCopy>{p.name}</CustomerCopy>
               </strong>
               <CompositionDetails line={l} />
+              <AllergenDisclosure sku={l.productId} modifiers={l.rosca} />
               {minQty(l.productId) > 1 && (
                 <span className="b-caption" data-minimum-notice>
                   <CustomerCopy>Minimum order: 6 pieces</CustomerCopy>

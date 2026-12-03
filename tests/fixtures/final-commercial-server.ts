@@ -9,7 +9,7 @@ import { seedFinalCommercial } from "./final-commercial";
 
 export const previewOrigin = "http://127.0.0.1:5291";
 
-export async function finalCommercialServer() {
+export async function finalCommercialServer(galleryPlan: URL | null = new URL("../../../evidence/ph-gallery/association-manifest.json", import.meta.url)) {
   const directory = mkdtempSync(join(tmpdir(), "3l-final-sprint01-"));
   for (const key of Object.keys(process.env)) {
     if (!["PATH", "HOME", "TMPDIR"].includes(key)) delete process.env[key];
@@ -28,7 +28,7 @@ export async function finalCommercialServer() {
   });
   const { initial, payment, providerState } = integratedFixture();
   const runtime = await startServer({ initial, payment });
-  seedFinalCommercial(runtime.store, new URL("../../../evidence/ph-gallery/association-manifest.json", import.meta.url));
+  seedFinalCommercial(runtime.store, galleryPlan ?? undefined);
   return { ...runtime, providerState };
 }
 
