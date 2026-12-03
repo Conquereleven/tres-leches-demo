@@ -596,3 +596,154 @@
 .v32-app[dir="rtl"] .v32-search input:placeholder-shown { direction: rtl; text-align: right; }
 .v32-app[dir="rtl"] .v32-search input::placeholder { font-style: normal; }
 .v32-nav-right > a { white-space: nowrap; }
+
+/* TPL-23: the canonical V3.2 cart mounts ComplementarySuggestions outside
+   .brand-experience. Give this surface its own bounded layout, without
+   changing recommendation eligibility or hiding document overflow. */
+.v32-app [data-new-ui="cart"] :is(.v32-new-layout > *, .v32-new-cart-row > div, .v32-new-cart-items) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.v32-app [data-new-ui="cart"] :is(.v32-new-cart-row h3, .v32-new-cart-row p, .v32-new-cart-row small, .v32-new-summary li span) {
+  overflow-wrap: anywhere;
+}
+.v32-app [data-new-ui="cart"] .b-complementary {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  border-block-start: 1px solid #dbc3ba;
+  margin-block-start: 24px;
+  padding-block-start: 20px;
+}
+.v32-app [data-new-ui="cart"] .v32-new-panel .b-complementary h2 {
+  font-size: clamp(22px, 3vw, 30px) !important;
+  line-height: 1.2;
+  margin-block: 0 14px;
+  overflow-wrap: anywhere;
+}
+.v32-app [data-new-ui="cart"] .b-complementary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 12px;
+  min-inline-size: 0;
+}
+.v32-app [data-new-ui="cart"] .b-recommendation {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 10px;
+  border: 1px solid #dbc3ba;
+  border-radius: 14px;
+  background: #fff9;
+}
+.v32-app [data-new-ui="cart"] .b-recommendation > div {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.v32-app [data-new-ui="cart"] .b-discovery-photo {
+  display: block;
+  inline-size: 72px;
+  block-size: 72px;
+  max-inline-size: 100%;
+  border-radius: 10px;
+  background: var(--3l-blush);
+  overflow: hidden;
+}
+.v32-app [data-new-ui="cart"] .b-discovery-photo :is(picture, img, .b-menu-no-photo) {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.v32-app [data-new-ui="cart"] .b-discovery-photo .b-menu-no-photo {
+  display: grid;
+  place-items: center;
+  color: #875d4a;
+}
+.v32-app [data-new-ui="cart"] .b-recommendation-name {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.v32-app [data-new-ui="cart"] .b-recommendation p {
+  margin-block: 4px;
+  font-size: .85rem;
+}
+.v32-app [data-new-ui="cart"] .b-recommendation label {
+  display: block;
+  font-size: .85rem;
+  margin-block-start: 6px;
+}
+.v32-app [data-new-ui="cart"] .b-recommendation select {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  margin-block: 4px 8px;
+  font: inherit;
+  border: 1px solid #d2a69a;
+  border-radius: 10px;
+  color: inherit;
+  background: #fff;
+}
+.v32-app [data-new-ui="cart"] .b-recommendation :is(.b-recommendation-add, .b-link) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding: 8px 12px;
+  border: 1px solid #a93c68;
+  border-radius: 99px;
+  background: #fff;
+  color: #87304f;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.v32-app [data-new-ui="cart"] .b-recommendation-add:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+.v32-app [data-new-ui="cart"] .b-recommendation select:focus-visible {
+  outline: 3px solid #884535;
+  outline-offset: 2px;
+}
+@media (max-width: 800px) {
+  .v32-app [data-new-ui="cart"] .v32-new-layout,
+  .v32-app [data-new-ui="cart"] .b-complementary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .v32-app [data-new-ui="cart"] :is(.v32-new-panel, .v32-new-summary) {
+    padding: 18px;
+  }
+  .v32-app [data-new-ui="cart"] .v32-new-cart-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .v32-app [data-new-ui="cart"] .v32-new-cart-controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    min-inline-size: 0;
+  }
+  .v32-app [data-new-ui="cart"] .v32-new-cart-controls button {
+    min-block-size: 44px;
+  }
+  .v32-app [data-new-ui="cart"] .v32-new-cart-controls :is(small[role="alert"], .v32-cart-minimum) {
+    max-inline-size: 100%;
+  }
+  .v32-app [data-new-ui="cart"] :is(.v32-new-summary li, .v32-new-total) {
+    flex-wrap: wrap;
+  }
+}
