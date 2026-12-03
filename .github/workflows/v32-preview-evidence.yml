@@ -40,6 +40,8 @@ jobs:
         run: npx playwright test --config=playwright.v32-release.config.ts tests/v32-release-e2e/rt011-storefront.spec.ts
       - name: Verify the anchored mobile navigation and Home motion
         run: npx playwright test --config=playwright.v32-release.config.ts tests/v32-release-e2e/customer-experience-hotfix.spec.ts tests/v32-release-e2e/vr0101-header.spec.ts
+      - name: Verify configuration allergens before purchase on Chromium and WebKit
+        run: npx playwright test --config=playwright.allergens.config.ts
       - name: Record exact SHA and scope
         if: always()
         run: |
@@ -57,5 +59,6 @@ jobs:
             docs/brand/brand02/conchas/v32-proof-head.txt
             test-results/conchas/
             test-results/v32-release/
+            test-results/allergens/
           retention-days: 7
           if-no-files-found: error

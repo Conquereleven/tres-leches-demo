@@ -1,3 +1,4 @@
+import { AllergenDisclosure } from "../AllergenDisclosure";
 import { MediaPicture, selectedOptionMedia, selectedProductMedia } from "../media";
 import "./rosca-experience.css";
 import { useId, useState, type ReactNode } from "react";
@@ -125,6 +126,7 @@ export function RoscaConfigurator({ config, available, modifiersPublished, hotOp
             {custom && kind === "filled" && <p>{filling ? names[filling] : t.choose}</p>}
             <p>{toppingText} · +{money(roscaToppingFils[preparation?.toppings.length ?? 0]!)}</p>
           </div>
+          <AllergenDisclosure sku={sku ?? roscaSku(kind, size)} modifiers={preparation} />
           <div className="rosca-buy-row">
             <label>{t.quantity}
               <QuantityInput label={t.quantity} value={quantity} min={1} max={max}
@@ -183,6 +185,7 @@ function HotChocolate({ config, options }: { config: CheckoutConfig; options: re
           <strong>{product.size}</strong><small>{product.price === undefined ? unavailableOption[language] : money(product.price)}</small>
         </Choice>)}
       </Choices>
+      <AllergenDisclosure sku={selected?.id ?? selection} />
       <div className="rosca-buy-row">
         <label>{t.quantity}
           <QuantityInput label={t.quantity} value={quantity} min={1} max={max}

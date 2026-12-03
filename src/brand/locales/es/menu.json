@@ -139,5 +139,9 @@
   "conversion_chooseOption": "Elige una opción",
   "conversion_configure": "Elegir opciones",
   "conversion_add": "Añadir",
-  "conversion_minimum_quantity": "Cantidad mínima"
+  "conversion_minimum_quantity": "Cantidad mínima",
+  "allergens_title": "Información de alérgenos",
+  "allergens_contains": "Contiene",
+  "allergens_pending": "Elige un relleno para completar la información de alérgenos.",
+  "allergens_precaution": "3L informa que separa los productos terminados y la producción como medida preventiva. No se puede descartar el contacto cruzado. Si tienes una alergia, contacta al equipo antes de pedir."
 }

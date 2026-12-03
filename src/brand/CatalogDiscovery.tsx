@@ -1,3 +1,4 @@
+import { AllergenDisclosure } from "./AllergenDisclosure";
 import {
   useEffect,
   useId,
@@ -346,6 +347,7 @@ function Recommendation({
             </select>
           </>
         )}
+        <AllergenDisclosure sku={option?.id ?? detailSku} />
         {builder ? (
           <a
             className="b-link"

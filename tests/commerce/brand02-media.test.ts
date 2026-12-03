@@ -156,6 +156,10 @@ test("BRAND02 leaves commercial identifiers, prices, availability, translations 
           now.copy_1b248fab70060e69 = previous.copy_1b248fab70060e69;
           now.copy_4a13214d0639f970 = previous.copy_4a13214d0639f970;
         }
+        // TPL-23 adds four configuration-allergen labels; all historical
+        // product translations below must still match their frozen baseline.
+        for (const key of ["allergens_title", "allergens_contains", "allergens_pending", "allergens_precaution"])
+          delete now[key];
         assert.deepEqual(now, previous, path);
       } else assert.deepEqual(current, old, path);
     }
