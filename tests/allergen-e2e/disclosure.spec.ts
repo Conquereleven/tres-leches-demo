@@ -41,7 +41,7 @@ for (const locale of ["en", "es", "ar"] as const) for (const width of [320, 1440
     const widths = await page.locator("[data-allergen-sku]").evaluateAll(nodes => nodes.map(n => ({ width: n.clientWidth, scroll: n.scrollWidth })));
     for (const box of widths) expect(box.scroll).toBeLessThanOrEqual(box.width + 1);
     await page.locator('a.v32-new-action[href^="/checkout"]').click();
-    const checkout = page.locator('.b-co-summary > [data-allergen-sku]');
+    const checkout = page.locator('.b-co-summary > [data-checkout-allergen-item] [data-allergen-sku]');
     await expect(checkout).toHaveCount(2);
     await expect(checkout.first()).toBeVisible();
     await expect(checkout.first()).toContainText(allergenNames[locale].walnuts);
@@ -53,3 +53,22 @@ for (const locale of ["en", "es", "ar"] as const) for (const width of [320, 1440
     await expect(page.locator('[role="dialog"] [data-allergen-sku]')).toContainText(allergenNames[locale].milk);
   });
 }
+
+for (const locale of ["en", "es", "ar"] as const) test(`collapsed checkout identifies two distinct Roscas ${locale}`, async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 844 });
+  const lines = [
+    { productId: "rosca-de-reyes-filled-500-g", quantity: 1, rosca: { filling: "nata", toppings: [] } },
+    { productId: "rosca-de-reyes-filled-500-g", quantity: 1, rosca: { filling: "gianduja", toppings: ["dulce-walnuts"] } },
+  ];
+  await page.addInitScript(seed => localStorage.setItem("3l-cart", JSON.stringify(seed)), lines);
+  await page.goto(`/checkout?lang=${locale}`);
+  const items = page.locator("[data-checkout-allergen-item]");
+  await expect(items).toHaveCount(2);
+  await expect(items.nth(0)).toBeVisible();
+  await expect(items.nth(1)).toBeVisible();
+  await expect(items.nth(0)).toContainText(locale === "ar" ? "ناتا" : "Nata");
+  await expect(items.nth(1)).toContainText(locale === "ar" ? "جياندويا" : locale === "es" ? "gianduja" : "Gianduja");
+  await expect(items.nth(0)).not.toContainText(allergenNames[locale].walnuts);
+  await expect(items.nth(1)).toContainText(allergenNames[locale].walnuts);
+  await expect(items.nth(1)).toContainText(allergenNames[locale].soy);
+});

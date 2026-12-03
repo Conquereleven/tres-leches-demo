@@ -1,3 +1,4 @@
+import { selectionAllergens } from "../../shared/rosca-allergens";
 import { AllergenDisclosure } from "./AllergenDisclosure";
 import { withdrawnConchaSku } from "../../shared/storefront-visibility";
 import {
@@ -683,7 +684,15 @@ function OrderSummary({
         />
         {children}
       </div>
-      {lines.map(l => <AllergenDisclosure key={lineKey(l)} sku={l.productId} modifiers={l.rosca} />)}
+      {lines.map(l => {
+        const p = config.products.find(item => item.id === l.productId);
+        if (!p || !selectionAllergens(l.productId, l.rosca)) return null;
+        return <div key={lineKey(l)} data-checkout-allergen-item>
+          <strong><CustomerCopy>{p.name}</CustomerCopy></strong>
+          <CompositionDetails line={l} />
+          <AllergenDisclosure sku={l.productId} modifiers={l.rosca} />
+        </div>;
+      })}
     </aside>
   );
 }
