@@ -1,5 +1,13 @@
 # Prototype Instructions
 
+## Engineering governance
+
+Use the existing Linear issue for material work. Update it at start, material changes and finish with the actual state, evidence and blockers. For executable tasks for the Founder, recommend one available model, reasoning effort and a one-line reason. Choose the lightest capable option.
+
+Design supervised domain agents around a measurable user outcome. Prefer typed tools with deterministic rules, least privilege, approvals, audit, safe failure and human takeover. Preserve existing release gates and non-AI flows; add capabilities only when justified and authorized.
+
+Reuse verified findings within authorized boundaries. For AI changes, define success before testing, compare with a baseline and include failure cases. Keep research isolated from production and record reproducible evidence.
+
 ## Durable Design Direction
 
 - The user selected visual option 1: warm, premium Mexican editorial style with cream, cacao, marigold orange, muted agave green, serif headlines, and restrained craft details.
