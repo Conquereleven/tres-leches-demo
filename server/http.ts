@@ -1,3 +1,4 @@
+import { createOrderWorkerCadence, ORDER_WORKER_TICK_MS } from "./domain/worker-cadence";
 import { serveAnalytics } from "./analytics/api";
 import { serveOrderDocuments } from "./orders/documents";
 import { isProductPagePath, renderProductPage } from "./catalog/product-page";
@@ -1370,8 +1371,11 @@ export async function startServer(
       });
   }, 1000);
   let working = false;
+  const cadence = createOrderWorkerCadence(
+    process.env.ORDER_WORKER_IDLE_POLL_MS,
+  );
   const timer = setInterval(() => {
-    if (working) return;
+    if (working || !cadence.tryStart(performance.now(), store.revision)) return;
     working = true;
     void service
       .drain()
@@ -1403,6 +1407,7 @@ export async function startServer(
         ),
       )
       .catch(() => {
+        cadence.retrySoon();
         safeLog("worker.failed");
       })
       .finally(() => {
@@ -1411,7 +1416,7 @@ export async function startServer(
     for (const [k, v] of limiter) if (v.until < Date.now()) limiter.delete(k);
     for (const [k, v] of sessions)
       if (v.expires < Date.now()) sessions.delete(k);
-  }, 300);
+  }, ORDER_WORKER_TICK_MS);
   server.listen(
     Number(process.env.PORT ?? process.env.API_PORT ?? 3001),
     process.env.HOST ?? "127.0.0.1",
