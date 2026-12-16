@@ -21,6 +21,7 @@ import {
 } from "./catalog/storefront-api";
 import { parseExternalAckSince } from "./domain/external-ack";
 import { byteRange } from "./static-range";
+import { acceptsEncoding, sendPublicJson } from "./public-response";
 import { mcpRead } from "./domain/mcp";
 import {
   availableSku,
@@ -508,7 +509,9 @@ export async function startServer(
                 description: p.description ?? null,
               }));
             const today = dubaiToday();
-            return json(res, 200, {
+            res.setHeader("Cache-Control", "no-store");
+            res.setHeader("X-Content-Type-Options", "nosniff");
+            return sendPublicJson(req, res, {
               enabled: enabled && products.length > 0,
               catalogAvailable: products.length > 0,
               catalog: {
@@ -1196,7 +1199,13 @@ export async function startServer(
         const file = resolve(root, localeDirectory, page + ".html");
         if (!existsSync(file))
           throw new DomainError(404, "Ejecuta el build para servir la aplicación");
-        const html = markDynamicCatalog(file);
+        const shell = markDynamicCatalog(file);
+        // The two public reads gate the catalog. Start them while the browser loads
+        // the application bundle; the native fetch preload is confined to this document.
+        const html = path === "/bakery" && storefrontCatalogMode(process.env) === "on"
+          ? Buffer.from(shell.toString("utf8").replace(/<script type="module"/,
+              '<link rel="preload" as="fetch" crossorigin="anonymous" href="/api/storefront/catalog"><link rel="preload" as="fetch" crossorigin="anonymous" href="/api/checkout/config"><script type="module"'))
+          : shell;
         const body = productPage
           ? renderProductPage(html.toString("utf8"), path, store.read(), storefrontCatalogMode(process.env), locale)
           : html;
@@ -1297,6 +1306,17 @@ export async function startServer(
           res.writeHead(304, headers);
           return res.end();
         }
+      }
+      // Only content-hashed JS/CSS has a build-time Brotli representation.
+      // The CDN may otherwise gzip these files. Never compress or change ranges
+      // for video, images, mutable media, or any non-immutable file.
+      const variedAsset = file === candidate && immutableAsset(path);
+      if (variedAsset) Object.assign(headers, { Vary: "Accept-Encoding" });
+      const brotliFile = variedAsset ? resolve("dist/node/compressed", path.split("/").at(-1)! + ".br") : null;
+      if (brotliFile && !req.headers.range && acceptsEncoding(req.headers["accept-encoding"], "br") && existsSync(brotliFile)) {
+        const compressed = readFileSync(brotliFile);
+        res.writeHead(200, { ...headers, "Content-Encoding": "br", "Content-Length": compressed.length, "Accept-Ranges": "none" });
+        return res.end(req.method === "HEAD" ? undefined : compressed);
       }
       const range = byteRange(
         typeof req.headers.range === "string" ? req.headers.range : undefined,
