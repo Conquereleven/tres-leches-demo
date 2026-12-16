@@ -6,7 +6,9 @@ import type { State } from "../domain/model";
 import { DomainError } from "../domain/model";
 import { RETIRED_SKUS, availableSku, heldPanettoneSku, isPanettoneSku } from "../../shared/commerce-policy";
 import { withdrawnConchaSku } from "../../shared/storefront-visibility";
-import { catalogDigest, validateFoundation } from "./contract";
+import { validateFoundation } from "./contract";
+import { createHash } from "node:crypto";
+import { preparePublicJson, sendPreparedPublicJson } from "../public-response";
 
 /**
  * Public storefront catalog: the published revision, whole, in the three customer
@@ -195,15 +197,19 @@ export function serveStorefrontCatalog(
     res.setHeader("Retry-After", "30");
     throw new DomainError(503, "Catalog revision unavailable");
   }
-  // The revision names the publication; the digest also covers seasonal availability.
-  const etag = `"${body.revision.slice(-16)}-${catalogDigest(body).slice(0, 16)}"`;
+  // Keep the strong revision validator contract. Hash the exact negotiated
+  // bytes, including seasonal availability, so different encodings never share
+  // a strong ETag and a new publication cannot reuse cached commercial data.
+  const representation = preparePublicJson(req, body);
+  const digest = createHash("sha256").update(representation.body).digest("hex");
+  const etag = `"${body.revision.slice(-16)}-${digest.slice(0, 16)}"`;
+  res.setHeader("Vary", "Accept-Encoding");
   res.setHeader("ETag", etag);
   if (req.headers["if-none-match"] === etag) {
     res.writeHead(304);
     res.end();
     return true;
   }
-  res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-  res.end(req.method === "HEAD" ? undefined : JSON.stringify(body));
+  sendPreparedPublicJson(req, res, representation);
   return true;
 }
