@@ -424,7 +424,7 @@
 
 /* Published collection and package size selectors; no duplicated commercial catalog. */
 .v32-subcategories{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;max-width:1050px;margin:3px auto 30px}
-.v32-subcategories button{font:500 11px/1.4 "Jost",Arial,sans-serif;padding:8px 15px;border:1px solid #b98a4e70;border-radius:999px;color:#865b37;background:#ffffff9e;cursor:pointer}
+.v32-subcategories button{font:500 11px/1.4 "Jost",Arial,sans-serif;padding:8px 15px;border:1px solid #b98a4e70;border-radius:999px;color:#865b37;background:transparent;cursor:pointer}
 .v32-subcategories button:hover{border-color:#b98a4e;background:#fff}
 .v32-subcategories button.v32-subcategory-active{border-color:#b12e64;color:#fff;background:#b12e64}
 .v32-app [data-cart-pack-count]{display:block;font-size:12px;color:#875b39;margin-top:4px}

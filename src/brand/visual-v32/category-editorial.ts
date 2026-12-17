@@ -4,7 +4,7 @@ export const catalogueGroups = [
   { id: "bakery", en: "Bakery", es: "Panadería", ar: "المخبوزات" },
   { id: "panettone", en: "Panettone", es: "Panettone", ar: "بانيتوني" },
   { id: "special", en: "Special Flavors", es: "Sabores especiales", ar: "نكهات خاصة" },
-  { id: "cakes-older-options", en: "Cakes Older Options", es: "Pasteles clásicos", ar: "خيارات الكعكات الكلاسيكية" },
+  { id: "cakes-older-options", en: "Cake Other Options", es: "Pasteles clásicos", ar: "خيارات الكعكات الكلاسيكية" },
   { id: "rosca-de-reyes", en: "Rosca de Reyes", es: "Rosca de Reyes", ar: "روسكا دي رييس" },
 ] as const;
 
@@ -26,6 +26,11 @@ export function catalogueGroupFromQuery(value: string): CatalogueGroup {
 }
 
 export function editorialPhoto(group: Exclude<CatalogueGroup, "all">) {
+  if(group==="bakery")return {
+    src:"/brand/editorial/sprint-01/bakery-card-1200.jpg",
+    srcSet:"/brand/editorial/sprint-01/bakery-card-640.jpg 640w, /brand/editorial/sprint-01/bakery-card-1200.jpg 1200w",
+    sizes:"(max-width: 1160px) 96vw, 1100px",
+  };
   const base = `/brand/editorial/sprint-01-1/${group}`;
   return {
     src: `${base}-1280.jpg`,

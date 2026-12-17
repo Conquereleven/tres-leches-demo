@@ -59,7 +59,8 @@ export function ApprovedProductCard({product,familyId,variant,price,active,onSel
  const menu=useMenu();
  const family=menu.families.find(f=>f.id===familyId);
  const media=selectedProductMedia(product.id,familyId,variant);
- const additional=gallery&&media?productGalleryMedia(product.id,familyId,variant):[];
+ const tricolorCover=product.id==="conchas-traditional--tricolor"||product.id==="conchas-tricolor-pack";
+ const additional=!tricolorCover&&gallery&&media?productGalleryMedia(product.id,familyId,variant):[];
  const photo=useRef<HTMLSpanElement>(null);
  const [animatePhoto,setAnimatePhoto]=useState(false);
  useEffect(()=>{
@@ -89,10 +90,11 @@ export function ApprovedProductCard({product,familyId,variant,price,active,onSel
  const sizes=manualGallery?"(max-width:440px) calc(100vw - 40px), 390px":
   "(max-width:599px) 46vw, (max-width:1099px) 30vw, 22vw";
  const feature=category==="pan"?" tile-pan":category==="conchas"?" tile-conchas":category==="panettone"?" tile-panettone":category==="cakes"?" tile-cake":/oreja/i.test(product.slug)?" tile-orejas":"";
- const showWholePhoto=category==="panettone"||product.id==="111";
+ const showWholePhoto=tricolorCover||category==="panettone"||product.id==="111";
  const body=<>
    {(product.id!=="hot-chocolate"||media)&&<span ref={photo} className="ref32-photo tile-photo" data-photo-motion={animatePhoto?"":undefined} data-fit={showWholePhoto?"whole":undefined}>
-     {media&&additional.length?<MediaRotation key={media.sourceId} frames={[media,...additional]} alt=""
+     {tricolorCover&&failedFallback!=="/brand/tricolor-approved.webp"?<img className="product-media" src="/brand/tricolor-approved.webp" alt="" loading="lazy" decoding="async" onError={()=>setFailedFallback("/brand/tricolor-approved.webp")}/>:
+       media&&additional.length?<MediaRotation key={media.sourceId} frames={[media,...additional]} alt=""
        className="product-media" sizes={sizes} focusable={false} paused={active||photoHeld}
        selectedFrame={manualGallery?currentPhoto:undefined}/>:
        media?<MediaPicture key={media.sourceId} asset={media} alt="" className="product-media" sizes={sizes} placeholderOnError/>:
