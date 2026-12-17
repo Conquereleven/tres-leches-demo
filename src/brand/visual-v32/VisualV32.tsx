@@ -360,7 +360,6 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
   }) : [];
   const collections = filter==="all" ? [] : menu.categories.filter(c=>
     c.id!=="conchas"&&catalog.some(({product,family})=>collectionId(family.category)===c.id && belongs(family.category,product.id)));
-  const roscaGroup=groups.find(g=>g.id==="rosca-de-reyes");
   const categoryName=(id:string,name:string)=>{
     if(id==="bakery")return {en:"Breads & Pastries",es:"Panes y repostería",ar:"خبز ومعجّنات"}[language];
     const item=published.status==="live"?published.catalog.categories.find(c=>c.id===id):undefined;
@@ -447,8 +446,6 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
       {collections.map(cat=><button key={cat.id} type="button" data-category-id={cat.id}
         className={subcategory===cat.id?"v32-subcategory-active":""} aria-pressed={subcategory===cat.id}
         onClick={()=>navigateFilters(filter,cat.id)}>{categoryName(cat.id,cat.name)}</button>)}
-      {filter==="bakery"&&roscaGroup&&rosca&&<button type="button" data-category-id={roscaGroup.id}
-        onClick={()=>navigateFilters(roscaGroup.id,null)}>{roscaGroup[language]}</button>}
     </div>}
     {filter!=="all"&&<div className="v32-category-editorial" data-editorial-category={filter} aria-hidden="true">
       <img key={filter} {...editorialPhoto(filter)} alt="" decoding="async"/>
