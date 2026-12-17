@@ -1435,7 +1435,8 @@ export class CommerceService {
             (j.status === "pending" && j.nextAt <= Date.now()) ||
             (j.status === "processing" && (j.leaseUntil ?? 0) < Date.now()),
         );
-        if (!j) return null;
+        // undefined means no mutation; null below records an uncertain job.
+        if (!j) return undefined;
         const safe =
           j.kind === "payment"
             ? this.payment.idempotentCreate
@@ -1450,7 +1451,7 @@ export class CommerceService {
         j.attempts++;
         j.leaseUntil = Date.now() + 30000;
         return structuredClone(j);
-      });
+      }, (result) => result !== undefined);
       if (!claimed) break;
       trace.enterWith(claimed.correlationId ?? claimed.id);
       safeLog("outbox.attempt", {

@@ -20,6 +20,10 @@ export function seed(): State {
 export class Store {
   private db: DatabaseSync;
   private transactionState?: State;
+  private commitRevision = 0;
+  get revision(): number {
+    return this.commitRevision;
+  }
   constructor(
     path: string,
     demo:
@@ -107,16 +111,22 @@ export class Store {
       }
     });
   }
-  write<T>(fn: (s: State) => T): T {
+  /** A false commit predicate is only valid for a callback that made no changes. */
+  write<T>(fn: (s: State) => T, shouldCommit?: (result: T) => boolean): T {
     if (this.transactionState) return fn(this.transactionState);
     this.db.exec("BEGIN IMMEDIATE");
     try {
       const s = this.read();
       const result = fn(s);
+      if (shouldCommit && !shouldCommit(result)) {
+        this.db.exec("ROLLBACK");
+        return result;
+      }
       this.db
         .prepare("UPDATE commerce_state SET document=? WHERE id=1")
         .run(JSON.stringify(s));
       this.db.exec("COMMIT");
+      this.commitRevision++;
       return result;
     } catch (error) {
       this.db.exec("ROLLBACK");

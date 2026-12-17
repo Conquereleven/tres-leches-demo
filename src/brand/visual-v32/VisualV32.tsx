@@ -314,8 +314,14 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
   const [urlSearch,setUrlSearch]=useState(search);
   const params=new URLSearchParams(urlSearch);
   const raw=params.get("category")??"all";
-  const filter=catalogueGroupFromQuery(raw);
-  const subcategory=params.get("subcategory")??(raw==="pan"||raw==="conchas"?raw:null);
+  const requested=catalogueGroupFromQuery(raw);
+  const filter=requested==="panettone"?"bakery":requested;
+  const collectionId=(id:string|null)=>id==="conchas"?"bakery":id;
+  const belongs=(category:string,id:string)=>{
+    const group=categoryFor(category,id);
+    return filter==="bakery" ? (group==="bakery"||group==="panettone")&&id!=="hot-chocolate" : group===filter;
+  };
+  const subcategory=requested==="panettone"?"panettone":collectionId(params.get("subcategory")??(raw==="pan"||raw==="conchas"?raw:null));
   const [query,setQuery]=useState(params.get("q")??"");
   const [selected,setSelected]=useState<string|null>(null);
   const [filtersOpen,setFiltersOpen]=useState(false);
@@ -352,11 +358,10 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
     if (family.category === "pan" && !options.length) return [];
     return [{product, family, options, price: options.length ? Math.min(...options.map(o=>o.priceFils)) : null}];
   }) : [];
-  const categoriesWithProducts = new Set(catalog.map(item=>item.family.category));
   const collections = filter==="all" ? [] : menu.categories.filter(c=>
-    catalog.some(({product,family})=>family.category===c.id && categoryFor(family.category,product.id)===filter));
+    c.id!=="conchas"&&catalog.some(({product,family})=>collectionId(family.category)===c.id && belongs(family.category,product.id)));
   const categoryName=(id:string,name:string)=>{
-    if(id==="bakery")return {en:"Breads & pastries",es:"Panes y repostería",ar:"خبز ومعجّنات"}[language];
+    if(id==="bakery")return {en:"Breads & Pastries",es:"Panes y repostería",ar:"خبز ومعجّنات"}[language];
     const item=published.status==="live"?published.catalog.categories.find(c=>c.id===id):undefined;
     const knownArabic:Record<string,string>={
       cakes:"الكعكات", jars:"كعكات في أكواب", bakery:"المخبوزات",
@@ -368,8 +373,8 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
   };
   const q=query.trim().toLocaleLowerCase(language);
   const matching=catalog.filter(({product,family,price})=>
-    (filter==="all"||categoryFor(family.category,product.id)===filter)&&
-    (!subcategory||family.category===subcategory)&&
+    (filter==="all"||belongs(family.category,product.id))&&
+    (!subcategory||collectionId(family.category)===subcategory)&&
     (!q||((price!==null||family.category==="panettone"||product.id==="rosca-de-reyes")&&[product.title, productTitle(product,language,published,text), product.description??"", productDescription(product,language,published)??"", product.variant,
       ...menu.categories.filter(c=>c.id===family.category).flatMap(c=>[c.name,categoryName(c.id,c.name)]),
       ...groups.filter(g=>g.id===categoryFor(family.category,product.id)).flatMap(g=>[g.en,g.es,g.ar]),
@@ -396,7 +401,7 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
   const active=visibleItems.find(({product,price})=>product.id===selected&&price!==null)?.product;
   const ui=navigationLabels[language];
   const filters=<div id="catalog-categories" className="filters" role="group" aria-label={ui.categories} hidden={compact&&!filtersOpen}>
-    {groups.filter(g=>g.id!=="panettone"||categoriesWithProducts.has("panettone")).map(g=><button key={g.id} type="button"
+    {groups.filter(g=>g.id!=="panettone").map(g=><button key={g.id} type="button"
       aria-pressed={filter===g.id} onClick={()=>navigateFilters(g.id,null)}>{g[language]}</button>)}
   </div>;
   const searchForm=<form className="search glass" role="search" onSubmit={e=>{e.preventDefault();navigateFilters(filter,subcategory);}}>
@@ -435,7 +440,7 @@ function Bakery({search,staticPage=false,compact}:{search:string;staticPage?:boo
         </button>{filters}</div>:searchForm}
     </div>
     {!compact&&filters}
-    {collections.length>1&&<div className="v32-subcategories" role="group" aria-label={ui.collections} data-category-source="published">
+    {(collections.length>1||filter==="bakery")&&<div className="v32-subcategories" role="group" aria-label={ui.collections} data-category-source="published">
       <button type="button" className={!subcategory?"v32-subcategory-active":""} aria-pressed={!subcategory}
         onClick={()=>navigateFilters(filter,null)}>{language==="es"?"Todos":language==="ar"?"الكل":"All"}</button>
       {collections.map(cat=><button key={cat.id} type="button" data-category-id={cat.id}
